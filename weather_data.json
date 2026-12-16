@@ -1,12 +1,12 @@
 {
   "target_date": "20261217",
-  "issued_at": "2026-12-16T08:00+09:00",
-  "updated_at": "2026-12-16T01:12:14+00:00",
+  "issued_at": "2026-12-16T20:00+09:00",
+  "updated_at": "2026-12-16T12:25:40+00:00",
   "rows": [
     {
       "time": "04:00",
       "temp": 5.0,
-      "wind": 2.9,
+      "wind": 2.7,
       "pop": 60,
       "pty": 1,
       "sky": "Overcast",
@@ -24,7 +24,7 @@
     {
       "time": "06:00",
       "temp": 5.0,
-      "wind": 2.5,
+      "wind": 3.0,
       "pop": 30,
       "pty": 0,
       "sky": "Overcast",
@@ -32,8 +32,8 @@
     },
     {
       "time": "07:00",
-      "temp": 4.0,
-      "wind": 2.2,
+      "temp": 5.0,
+      "wind": 3.4,
       "pop": 30,
       "pty": 0,
       "sky": "Overcast",
@@ -41,8 +41,8 @@
     },
     {
       "time": "08:00",
-      "temp": 4.0,
-      "wind": 3.1,
+      "temp": 5.0,
+      "wind": 3.5,
       "pop": 30,
       "pty": 0,
       "sky": "Overcast",
@@ -104,13 +104,13 @@
     },
     "20261217": {
       "target_date": "20261217",
-      "issued_at": "2026-12-16T08:00+09:00",
-      "updated_at": "2026-12-16T01:12:14+00:00",
+      "issued_at": "2026-12-16T20:00+09:00",
+      "updated_at": "2026-12-16T12:25:40+00:00",
       "rows": [
         {
           "time": "04:00",
           "temp": 5.0,
-          "wind": 2.9,
+          "wind": 2.7,
           "pop": 60,
           "pty": 1,
           "sky": "Overcast",
@@ -128,7 +128,7 @@
         {
           "time": "06:00",
           "temp": 5.0,
-          "wind": 2.5,
+          "wind": 3.0,
           "pop": 30,
           "pty": 0,
           "sky": "Overcast",
@@ -136,8 +136,8 @@
         },
         {
           "time": "07:00",
-          "temp": 4.0,
-          "wind": 2.2,
+          "temp": 5.0,
+          "wind": 3.4,
           "pop": 30,
           "pty": 0,
           "sky": "Overcast",
@@ -145,8 +145,8 @@
         },
         {
           "time": "08:00",
-          "temp": 4.0,
-          "wind": 3.1,
+          "temp": 5.0,
+          "wind": 3.5,
           "pop": 30,
           "pty": 0,
           "sky": "Overcast",
