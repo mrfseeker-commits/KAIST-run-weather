@@ -1,107 +1,55 @@
 {
-  "target_date": "20261216",
-  "issued_at": "2026-12-15T11:00+09:00",
-  "updated_at": "2026-12-15T05:09:12+00:00",
+  "target_date": "20261217",
+  "issued_at": "2026-12-16T08:00+09:00",
+  "updated_at": "2026-12-16T01:12:14+00:00",
   "rows": [
     {
       "time": "04:00",
-      "temp": 4.0,
-      "wind": 2.4,
-      "pop": 30,
-      "pty": 0,
+      "temp": 5.0,
+      "wind": 2.9,
+      "pop": 60,
+      "pty": 1,
       "sky": "Overcast",
-      "humidity": 80.0
+      "humidity": 95.0
     },
     {
       "time": "05:00",
-      "temp": 4.0,
-      "wind": 2.4,
-      "pop": 30,
-      "pty": 0,
+      "temp": 5.0,
+      "wind": 2.7,
+      "pop": 60,
+      "pty": 1,
       "sky": "Overcast",
-      "humidity": 85.0
+      "humidity": 95.0
     },
     {
       "time": "06:00",
-      "temp": 4.0,
-      "wind": 2.6,
+      "temp": 5.0,
+      "wind": 2.5,
       "pop": 30,
       "pty": 0,
       "sky": "Overcast",
-      "humidity": 85.0
+      "humidity": 90.0
     },
     {
       "time": "07:00",
       "temp": 4.0,
-      "wind": 2.6,
+      "wind": 2.2,
       "pop": 30,
       "pty": 0,
       "sky": "Overcast",
-      "humidity": 85.0
+      "humidity": 90.0
     },
     {
       "time": "08:00",
       "temp": 4.0,
-      "wind": 2.8,
+      "wind": 3.1,
       "pop": 30,
       "pty": 0,
       "sky": "Overcast",
-      "humidity": 85.0
+      "humidity": 90.0
     }
   ],
   "forecasts": {
-    "20261215": {
-      "target_date": "20261215",
-      "issued_at": "2026-12-14T14:00+09:00",
-      "updated_at": "2026-12-14T07:55:35+00:00",
-      "rows": [
-        {
-          "time": "04:00",
-          "temp": 3.0,
-          "wind": 1.7,
-          "pop": 30,
-          "pty": 0,
-          "sky": "Overcast",
-          "humidity": 80.0
-        },
-        {
-          "time": "05:00",
-          "temp": 3.0,
-          "wind": 1.5,
-          "pop": 30,
-          "pty": 0,
-          "sky": "Overcast",
-          "humidity": 80.0
-        },
-        {
-          "time": "06:00",
-          "temp": 3.0,
-          "wind": 1.5,
-          "pop": 30,
-          "pty": 0,
-          "sky": "Overcast",
-          "humidity": 80.0
-        },
-        {
-          "time": "07:00",
-          "temp": 3.0,
-          "wind": 1.7,
-          "pop": 30,
-          "pty": 0,
-          "sky": "Overcast",
-          "humidity": 80.0
-        },
-        {
-          "time": "08:00",
-          "temp": 3.0,
-          "wind": 2.1,
-          "pop": 30,
-          "pty": 0,
-          "sky": "Overcast",
-          "humidity": 80.0
-        }
-      ]
-    },
     "20261216": {
       "target_date": "20261216",
       "issued_at": "2026-12-15T11:00+09:00",
@@ -151,6 +99,58 @@
           "pty": 0,
           "sky": "Overcast",
           "humidity": 85.0
+        }
+      ]
+    },
+    "20261217": {
+      "target_date": "20261217",
+      "issued_at": "2026-12-16T08:00+09:00",
+      "updated_at": "2026-12-16T01:12:14+00:00",
+      "rows": [
+        {
+          "time": "04:00",
+          "temp": 5.0,
+          "wind": 2.9,
+          "pop": 60,
+          "pty": 1,
+          "sky": "Overcast",
+          "humidity": 95.0
+        },
+        {
+          "time": "05:00",
+          "temp": 5.0,
+          "wind": 2.7,
+          "pop": 60,
+          "pty": 1,
+          "sky": "Overcast",
+          "humidity": 95.0
+        },
+        {
+          "time": "06:00",
+          "temp": 5.0,
+          "wind": 2.5,
+          "pop": 30,
+          "pty": 0,
+          "sky": "Overcast",
+          "humidity": 90.0
+        },
+        {
+          "time": "07:00",
+          "temp": 4.0,
+          "wind": 2.2,
+          "pop": 30,
+          "pty": 0,
+          "sky": "Overcast",
+          "humidity": 90.0
+        },
+        {
+          "time": "08:00",
+          "temp": 4.0,
+          "wind": 3.1,
+          "pop": 30,
+          "pty": 0,
+          "sky": "Overcast",
+          "humidity": 90.0
         }
       ]
     }
