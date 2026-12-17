@@ -1,30 +1,30 @@
 {
   "target_date": "20261218",
-  "issued_at": "2026-12-17T11:00+09:00",
-  "updated_at": "2026-12-17T02:26:16+00:00",
+  "issued_at": "2026-12-17T17:00+09:00",
+  "updated_at": "2026-12-17T09:51:07+00:00",
   "rows": [
     {
       "time": "04:00",
       "temp": 3.0,
-      "wind": 1.7,
+      "wind": 2.3,
       "pop": 0,
       "pty": 0,
       "sky": "Clear",
-      "humidity": 80.0
+      "humidity": 85.0
     },
     {
       "time": "05:00",
       "temp": 3.0,
-      "wind": 1.4,
+      "wind": 2.3,
       "pop": 0,
       "pty": 0,
       "sky": "Clear",
-      "humidity": 80.0
+      "humidity": 85.0
     },
     {
       "time": "06:00",
       "temp": 3.0,
-      "wind": 1.1,
+      "wind": 1.8,
       "pop": 20,
       "pty": 0,
       "sky": "Cloudy",
@@ -33,7 +33,7 @@
     {
       "time": "07:00",
       "temp": 2.0,
-      "wind": 1.6,
+      "wind": 2.1,
       "pop": 20,
       "pty": 0,
       "sky": "Cloudy",
@@ -42,11 +42,11 @@
     {
       "time": "08:00",
       "temp": 2.0,
-      "wind": 1.3,
+      "wind": 2.1,
       "pop": 20,
       "pty": 0,
       "sky": "Cloudy",
-      "humidity": 80.0
+      "humidity": 85.0
     }
   ],
   "forecasts": {
@@ -104,31 +104,31 @@
     },
     "20261218": {
       "target_date": "20261218",
-      "issued_at": "2026-12-17T11:00+09:00",
-      "updated_at": "2026-12-17T02:26:16+00:00",
+      "issued_at": "2026-12-17T17:00+09:00",
+      "updated_at": "2026-12-17T09:51:07+00:00",
       "rows": [
         {
           "time": "04:00",
           "temp": 3.0,
-          "wind": 1.7,
+          "wind": 2.3,
           "pop": 0,
           "pty": 0,
           "sky": "Clear",
-          "humidity": 80.0
+          "humidity": 85.0
         },
         {
           "time": "05:00",
           "temp": 3.0,
-          "wind": 1.4,
+          "wind": 2.3,
           "pop": 0,
           "pty": 0,
           "sky": "Clear",
-          "humidity": 80.0
+          "humidity": 85.0
         },
         {
           "time": "06:00",
           "temp": 3.0,
-          "wind": 1.1,
+          "wind": 1.8,
           "pop": 20,
           "pty": 0,
           "sky": "Cloudy",
@@ -137,7 +137,7 @@
         {
           "time": "07:00",
           "temp": 2.0,
-          "wind": 1.6,
+          "wind": 2.1,
           "pop": 20,
           "pty": 0,
           "sky": "Cloudy",
@@ -146,11 +146,11 @@
         {
           "time": "08:00",
           "temp": 2.0,
-          "wind": 1.3,
+          "wind": 2.1,
           "pop": 20,
           "pty": 0,
           "sky": "Cloudy",
-          "humidity": 80.0
+          "humidity": 85.0
         }
       ]
     }
