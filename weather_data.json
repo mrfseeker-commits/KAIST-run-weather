@@ -1,52 +1,52 @@
 {
-  "target_date": "20261218",
-  "issued_at": "2026-12-17T23:00+09:00",
-  "updated_at": "2026-12-17T16:35:57+00:00",
+  "target_date": "20261219",
+  "issued_at": "2026-12-18T08:00+09:00",
+  "updated_at": "2026-12-18T00:39:30+00:00",
   "rows": [
     {
       "time": "04:00",
-      "temp": 3.0,
-      "wind": 2.1,
+      "temp": -3.0,
+      "wind": 1.9,
       "pop": 0,
       "pty": 0,
       "sky": "Clear",
-      "humidity": 85.0
+      "humidity": 60.0
     },
     {
       "time": "05:00",
-      "temp": 3.0,
-      "wind": 2.1,
+      "temp": -3.0,
+      "wind": 1.6,
       "pop": 0,
       "pty": 0,
       "sky": "Clear",
-      "humidity": 85.0
+      "humidity": 60.0
     },
     {
       "time": "06:00",
-      "temp": 3.0,
-      "wind": 1.6,
-      "pop": 20,
+      "temp": -3.0,
+      "wind": 1.9,
+      "pop": 0,
       "pty": 0,
-      "sky": "Cloudy",
-      "humidity": 85.0
+      "sky": "Clear",
+      "humidity": 60.0
     },
     {
       "time": "07:00",
-      "temp": 2.0,
+      "temp": -4.0,
       "wind": 1.9,
-      "pop": 20,
+      "pop": 0,
       "pty": 0,
-      "sky": "Cloudy",
-      "humidity": 85.0
+      "sky": "Clear",
+      "humidity": 60.0
     },
     {
       "time": "08:00",
-      "temp": 2.0,
-      "wind": 1.8,
-      "pop": 20,
+      "temp": -4.0,
+      "wind": 1.9,
+      "pop": 30,
       "pty": 0,
-      "sky": "Cloudy",
-      "humidity": 85.0
+      "sky": "Overcast",
+      "humidity": 60.0
     }
   ],
   "forecasts": {
@@ -104,22 +104,22 @@
     },
     "20261219": {
       "target_date": "20261219",
-      "issued_at": "2026-12-17T23:00+09:00",
-      "updated_at": "2026-12-17T16:35:57+00:00",
+      "issued_at": "2026-12-18T08:00+09:00",
+      "updated_at": "2026-12-18T00:39:30+00:00",
       "rows": [
         {
           "time": "04:00",
           "temp": -3.0,
-          "wind": 2.1,
+          "wind": 1.9,
           "pop": 0,
           "pty": 0,
           "sky": "Clear",
-          "humidity": 55.0
+          "humidity": 60.0
         },
         {
           "time": "05:00",
           "temp": -3.0,
-          "wind": 2.0,
+          "wind": 1.6,
           "pop": 0,
           "pty": 0,
           "sky": "Clear",
@@ -128,16 +128,16 @@
         {
           "time": "06:00",
           "temp": -3.0,
-          "wind": 2.0,
+          "wind": 1.9,
           "pop": 0,
           "pty": 0,
           "sky": "Clear",
-          "humidity": 55.0
+          "humidity": 60.0
         },
         {
           "time": "07:00",
           "temp": -4.0,
-          "wind": 2.0,
+          "wind": 1.9,
           "pop": 0,
           "pty": 0,
           "sky": "Clear",
@@ -146,11 +146,11 @@
         {
           "time": "08:00",
           "temp": -4.0,
-          "wind": 2.0,
+          "wind": 1.9,
           "pop": 30,
           "pty": 0,
           "sky": "Overcast",
-          "humidity": 55.0
+          "humidity": 60.0
         }
       ]
     }
