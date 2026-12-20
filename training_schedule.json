@@ -10,43 +10,43 @@
     {
       "date": "2026-12-21",
       "day": "월",
-      "training": "",
+      "training": "자율훈련 / 갑천조깅(60분)",
       "image_path": "assets/training/current/monday.webp"
     },
     {
       "date": "2026-12-22",
       "day": "화",
-      "training": "",
+      "training": "카이스트 업힐 200m x 15set",
       "image_path": "assets/training/current/tuesday.webp"
     },
     {
       "date": "2026-12-23",
       "day": "수",
-      "training": "",
+      "training": "자율훈련 / 갑천조깅(60분)",
       "image_path": "assets/training/current/wednesday.webp"
     },
     {
       "date": "2026-12-24",
       "day": "목",
-      "training": "",
+      "training": "카이스트 2000m x 3set",
       "image_path": "assets/training/current/thursday.webp"
     },
     {
       "date": "2026-12-25",
       "day": "금",
-      "training": "",
+      "training": "갑천 호수공원 LSD 12 / 25 km",
       "image_path": "assets/training/current/friday.webp"
     },
     {
       "date": "2026-12-26",
       "day": "토",
-      "training": "",
+      "training": "카이스트 5000m x 1set",
       "image_path": "assets/training/current/saturday.webp"
     },
     {
       "date": "2026-12-27",
       "day": "일",
-      "training": "",
+      "training": "갑천 장거리 32Km",
       "image_path": "assets/training/current/sunday.webp"
     }
   ],
