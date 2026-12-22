@@ -3,42 +3,42 @@
   "source_url": "https://weather.naver.com/compare/07200124",
   "target_hours": "04:00-08:00",
   "target_date": "20261223",
-  "updated_at": "2026-12-22 01:26 UTC",
+  "updated_at": "2026-12-22 16:46 UTC",
   "services": [
     {
       "provider": "아큐웨더",
       "provider_code": "ACCUWEATHER",
-      "updated_at": "2026-12-22 09:14",
+      "updated_at": "2026-12-23 01:13",
       "rows": [
         {
           "time": "12/23 04:00",
           "weather": "흐림",
-          "temperature": "-2.0℃",
+          "temperature": "-1.0℃",
           "rain_probability": "0%",
           "rain_amount": "0.00",
           "snow_amount": "0.00",
           "wind": "남동풍",
-          "updated_at": "2026-12-22 09:14"
+          "updated_at": "2026-12-23 01:13"
         },
         {
           "time": "12/23 05:00",
           "weather": "흐림",
-          "temperature": "-2.0℃",
+          "temperature": "-1.0℃",
           "rain_probability": "0%",
           "rain_amount": "0.00",
           "snow_amount": "0.00",
           "wind": "남동풍",
-          "updated_at": "2026-12-22 09:14"
+          "updated_at": "2026-12-23 01:13"
         },
         {
           "time": "12/23 06:00",
-          "weather": "구름많음",
-          "temperature": "-2.0℃",
+          "weather": "흐림",
+          "temperature": "-1.0℃",
           "rain_probability": "0%",
           "rain_amount": "0.00",
           "snow_amount": "0.00",
           "wind": "남동풍",
-          "updated_at": "2026-12-22 09:14"
+          "updated_at": "2026-12-23 01:13"
         },
         {
           "time": "12/23 07:00",
@@ -48,91 +48,91 @@
           "rain_amount": "0.00",
           "snow_amount": "0.00",
           "wind": "남동풍",
-          "updated_at": "2026-12-22 09:14"
+          "updated_at": "2026-12-23 01:13"
         },
         {
           "time": "12/23 08:00",
           "weather": "흐림",
-          "temperature": "-3.0℃",
+          "temperature": "-2.0℃",
           "rain_probability": "0%",
           "rain_amount": "0.00",
           "snow_amount": "0.00",
-          "wind": "남동풍",
-          "updated_at": "2026-12-22 09:14"
+          "wind": "남남동풍",
+          "updated_at": "2026-12-23 01:13"
         }
       ]
     },
     {
       "provider": "웨더채널",
       "provider_code": "TWC",
-      "updated_at": "2026-12-22 10:11",
+      "updated_at": "2026-12-23 01:11",
       "rows": [
         {
           "time": "12/23 04:00",
           "weather": "흐림",
           "temperature": "-1.0℃",
-          "rain_probability": "6%",
+          "rain_probability": "2%",
           "rain_amount": "0.00",
           "snow_amount": "0.00",
           "wind": "남남동풍",
-          "updated_at": "2026-12-22 10:11"
+          "updated_at": "2026-12-23 01:11"
         },
         {
           "time": "12/23 05:00",
           "weather": "흐림",
           "temperature": "-1.0℃",
-          "rain_probability": "6%",
+          "rain_probability": "2%",
           "rain_amount": "0.00",
           "snow_amount": "0.00",
           "wind": "남남동풍",
-          "updated_at": "2026-12-22 10:11"
+          "updated_at": "2026-12-23 01:11"
         },
         {
           "time": "12/23 06:00",
           "weather": "흐림",
           "temperature": "-1.0℃",
-          "rain_probability": "6%",
+          "rain_probability": "2%",
           "rain_amount": "0.00",
           "snow_amount": "0.00",
           "wind": "남남동풍",
-          "updated_at": "2026-12-22 10:11"
+          "updated_at": "2026-12-23 01:11"
         },
         {
           "time": "12/23 07:00",
           "weather": "흐림",
           "temperature": "-1.0℃",
-          "rain_probability": "6%",
+          "rain_probability": "2%",
           "rain_amount": "0.00",
           "snow_amount": "0.00",
           "wind": "남남동풍",
-          "updated_at": "2026-12-22 10:11"
+          "updated_at": "2026-12-23 01:11"
         },
         {
           "time": "12/23 08:00",
           "weather": "흐림",
           "temperature": "-1.0℃",
-          "rain_probability": "6%",
+          "rain_probability": "3%",
           "rain_amount": "0.00",
           "snow_amount": "0.00",
           "wind": "남남동풍",
-          "updated_at": "2026-12-22 10:11"
+          "updated_at": "2026-12-23 01:11"
         }
       ]
     },
     {
       "provider": "웨더뉴스",
       "provider_code": "WEATHERNEWS",
-      "updated_at": "2026-12-22 09:34",
+      "updated_at": "2026-12-23 01:03",
       "rows": [
         {
           "time": "12/23 04:00",
           "weather": "흐림",
-          "temperature": "0.0℃",
+          "temperature": "-1.0℃",
           "rain_probability": "30%",
           "rain_amount": "0.00",
           "snow_amount": "0.00",
           "wind": "남풍",
-          "updated_at": "2026-12-22 09:34"
+          "updated_at": "2026-12-23 01:03"
         },
         {
           "time": "12/23 05:00",
@@ -142,7 +142,7 @@
           "rain_amount": "0.00",
           "snow_amount": "0.00",
           "wind": "남풍",
-          "updated_at": "2026-12-22 09:34"
+          "updated_at": "2026-12-23 01:03"
         },
         {
           "time": "12/23 06:00",
@@ -151,18 +151,18 @@
           "rain_probability": "30%",
           "rain_amount": "0.00",
           "snow_amount": "0.00",
-          "wind": "남풍",
-          "updated_at": "2026-12-22 09:34"
+          "wind": "남남동풍",
+          "updated_at": "2026-12-23 01:03"
         },
         {
           "time": "12/23 07:00",
           "weather": "흐림",
-          "temperature": "-1.0℃",
+          "temperature": "0.0℃",
           "rain_probability": "30%",
           "rain_amount": "0.00",
           "snow_amount": "0.00",
           "wind": "남남동풍",
-          "updated_at": "2026-12-22 09:34"
+          "updated_at": "2026-12-23 01:03"
         },
         {
           "time": "12/23 08:00",
@@ -171,234 +171,54 @@
           "rain_probability": "30%",
           "rain_amount": "0.00",
           "snow_amount": "0.00",
-          "wind": "남남동풍",
-          "updated_at": "2026-12-22 09:34"
+          "wind": "남동풍",
+          "updated_at": "2026-12-23 01:03"
         }
       ]
     }
   ],
   "forecasts": {
-    "20261222": {
-      "region_code": "07200124",
-      "source_url": "https://weather.naver.com/compare/07200124",
-      "target_hours": "04:00-08:00",
-      "target_date": "20261222",
-      "updated_at": "2026-12-21 18:58 UTC",
-      "services": [
-        {
-          "provider": "아큐웨더",
-          "provider_code": "ACCUWEATHER",
-          "updated_at": "2026-12-22 03:13",
-          "rows": [
-            {
-              "time": "12/22 04:00",
-              "weather": "구름많음",
-              "temperature": "-1.0℃",
-              "rain_probability": "0%",
-              "rain_amount": "0.00",
-              "snow_amount": "0.00",
-              "wind": "남풍",
-              "updated_at": "2026-12-22 03:13"
-            },
-            {
-              "time": "12/22 05:00",
-              "weather": "구름많음",
-              "temperature": "-2.0℃",
-              "rain_probability": "0%",
-              "rain_amount": "0.00",
-              "snow_amount": "0.00",
-              "wind": "남남동풍",
-              "updated_at": "2026-12-22 03:13"
-            },
-            {
-              "time": "12/22 06:00",
-              "weather": "구름많음",
-              "temperature": "-2.0℃",
-              "rain_probability": "0%",
-              "rain_amount": "0.00",
-              "snow_amount": "0.00",
-              "wind": "남남동풍",
-              "updated_at": "2026-12-22 03:13"
-            },
-            {
-              "time": "12/22 07:00",
-              "weather": "안개",
-              "temperature": "-2.0℃",
-              "rain_probability": "0%",
-              "rain_amount": "0.00",
-              "snow_amount": "0.00",
-              "wind": "남동풍",
-              "updated_at": "2026-12-22 03:13"
-            },
-            {
-              "time": "12/22 08:00",
-              "weather": "안개",
-              "temperature": "-3.0℃",
-              "rain_probability": "0%",
-              "rain_amount": "0.00",
-              "snow_amount": "0.00",
-              "wind": "남동풍",
-              "updated_at": "2026-12-22 03:13"
-            }
-          ]
-        },
-        {
-          "provider": "웨더채널",
-          "provider_code": "TWC",
-          "updated_at": "2026-12-22 03:12",
-          "rows": [
-            {
-              "time": "12/22 04:00",
-              "weather": "구름조금",
-              "temperature": "-2.0℃",
-              "rain_probability": "2%",
-              "rain_amount": "0.00",
-              "snow_amount": "0.00",
-              "wind": "남풍",
-              "updated_at": "2026-12-22 03:12"
-            },
-            {
-              "time": "12/22 05:00",
-              "weather": "흐림",
-              "temperature": "-2.0℃",
-              "rain_probability": "2%",
-              "rain_amount": "0.00",
-              "snow_amount": "0.00",
-              "wind": "남남동풍",
-              "updated_at": "2026-12-22 03:12"
-            },
-            {
-              "time": "12/22 06:00",
-              "weather": "흐림",
-              "temperature": "-2.0℃",
-              "rain_probability": "2%",
-              "rain_amount": "0.00",
-              "snow_amount": "0.00",
-              "wind": "남남동풍",
-              "updated_at": "2026-12-22 03:12"
-            },
-            {
-              "time": "12/22 07:00",
-              "weather": "흐림",
-              "temperature": "-2.0℃",
-              "rain_probability": "2%",
-              "rain_amount": "0.00",
-              "snow_amount": "0.00",
-              "wind": "남남동풍",
-              "updated_at": "2026-12-22 03:12"
-            },
-            {
-              "time": "12/22 08:00",
-              "weather": "흐림",
-              "temperature": "-2.0℃",
-              "rain_probability": "2%",
-              "rain_amount": "0.00",
-              "snow_amount": "0.00",
-              "wind": "남남동풍",
-              "updated_at": "2026-12-22 03:12"
-            }
-          ]
-        },
-        {
-          "provider": "웨더뉴스",
-          "provider_code": "WEATHERNEWS",
-          "updated_at": "2026-12-22 03:03",
-          "rows": [
-            {
-              "time": "12/22 04:00",
-              "weather": "맑음",
-              "temperature": "-2.0℃",
-              "rain_probability": "10%",
-              "rain_amount": "0.00",
-              "snow_amount": "0.00",
-              "wind": "남풍",
-              "updated_at": "2026-12-22 03:03"
-            },
-            {
-              "time": "12/22 05:00",
-              "weather": "맑음",
-              "temperature": "-2.0℃",
-              "rain_probability": "10%",
-              "rain_amount": "0.00",
-              "snow_amount": "0.00",
-              "wind": "남풍",
-              "updated_at": "2026-12-22 03:03"
-            },
-            {
-              "time": "12/22 06:00",
-              "weather": "맑음",
-              "temperature": "-2.0℃",
-              "rain_probability": "10%",
-              "rain_amount": "0.00",
-              "snow_amount": "0.00",
-              "wind": "남풍",
-              "updated_at": "2026-12-22 03:03"
-            },
-            {
-              "time": "12/22 07:00",
-              "weather": "맑음",
-              "temperature": "-2.0℃",
-              "rain_probability": "10%",
-              "rain_amount": "0.00",
-              "snow_amount": "0.00",
-              "wind": "남남동풍",
-              "updated_at": "2026-12-22 03:03"
-            },
-            {
-              "time": "12/22 08:00",
-              "weather": "맑음",
-              "temperature": "-2.0℃",
-              "rain_probability": "10%",
-              "rain_amount": "0.00",
-              "snow_amount": "0.00",
-              "wind": "남동풍",
-              "updated_at": "2026-12-22 03:03"
-            }
-          ]
-        }
-      ]
-    },
     "20261223": {
       "region_code": "07200124",
       "source_url": "https://weather.naver.com/compare/07200124",
       "target_hours": "04:00-08:00",
       "target_date": "20261223",
-      "updated_at": "2026-12-22 01:26 UTC",
+      "updated_at": "2026-12-22 16:46 UTC",
       "services": [
         {
           "provider": "아큐웨더",
           "provider_code": "ACCUWEATHER",
-          "updated_at": "2026-12-22 09:14",
+          "updated_at": "2026-12-23 01:13",
           "rows": [
             {
               "time": "12/23 04:00",
               "weather": "흐림",
-              "temperature": "-2.0℃",
+              "temperature": "-1.0℃",
               "rain_probability": "0%",
               "rain_amount": "0.00",
               "snow_amount": "0.00",
               "wind": "남동풍",
-              "updated_at": "2026-12-22 09:14"
+              "updated_at": "2026-12-23 01:13"
             },
             {
               "time": "12/23 05:00",
               "weather": "흐림",
-              "temperature": "-2.0℃",
+              "temperature": "-1.0℃",
               "rain_probability": "0%",
               "rain_amount": "0.00",
               "snow_amount": "0.00",
               "wind": "남동풍",
-              "updated_at": "2026-12-22 09:14"
+              "updated_at": "2026-12-23 01:13"
             },
             {
               "time": "12/23 06:00",
-              "weather": "구름많음",
-              "temperature": "-2.0℃",
+              "weather": "흐림",
+              "temperature": "-1.0℃",
               "rain_probability": "0%",
               "rain_amount": "0.00",
               "snow_amount": "0.00",
               "wind": "남동풍",
-              "updated_at": "2026-12-22 09:14"
+              "updated_at": "2026-12-23 01:13"
             },
             {
               "time": "12/23 07:00",
@@ -408,91 +228,91 @@
               "rain_amount": "0.00",
               "snow_amount": "0.00",
               "wind": "남동풍",
-              "updated_at": "2026-12-22 09:14"
+              "updated_at": "2026-12-23 01:13"
             },
             {
               "time": "12/23 08:00",
               "weather": "흐림",
-              "temperature": "-3.0℃",
+              "temperature": "-2.0℃",
               "rain_probability": "0%",
               "rain_amount": "0.00",
               "snow_amount": "0.00",
-              "wind": "남동풍",
-              "updated_at": "2026-12-22 09:14"
+              "wind": "남남동풍",
+              "updated_at": "2026-12-23 01:13"
             }
           ]
         },
         {
           "provider": "웨더채널",
           "provider_code": "TWC",
-          "updated_at": "2026-12-22 10:11",
+          "updated_at": "2026-12-23 01:11",
           "rows": [
             {
               "time": "12/23 04:00",
               "weather": "흐림",
               "temperature": "-1.0℃",
-              "rain_probability": "6%",
+              "rain_probability": "2%",
               "rain_amount": "0.00",
               "snow_amount": "0.00",
               "wind": "남남동풍",
-              "updated_at": "2026-12-22 10:11"
+              "updated_at": "2026-12-23 01:11"
             },
             {
               "time": "12/23 05:00",
               "weather": "흐림",
               "temperature": "-1.0℃",
-              "rain_probability": "6%",
+              "rain_probability": "2%",
               "rain_amount": "0.00",
               "snow_amount": "0.00",
               "wind": "남남동풍",
-              "updated_at": "2026-12-22 10:11"
+              "updated_at": "2026-12-23 01:11"
             },
             {
               "time": "12/23 06:00",
               "weather": "흐림",
               "temperature": "-1.0℃",
-              "rain_probability": "6%",
+              "rain_probability": "2%",
               "rain_amount": "0.00",
               "snow_amount": "0.00",
               "wind": "남남동풍",
-              "updated_at": "2026-12-22 10:11"
+              "updated_at": "2026-12-23 01:11"
             },
             {
               "time": "12/23 07:00",
               "weather": "흐림",
               "temperature": "-1.0℃",
-              "rain_probability": "6%",
+              "rain_probability": "2%",
               "rain_amount": "0.00",
               "snow_amount": "0.00",
               "wind": "남남동풍",
-              "updated_at": "2026-12-22 10:11"
+              "updated_at": "2026-12-23 01:11"
             },
             {
               "time": "12/23 08:00",
               "weather": "흐림",
               "temperature": "-1.0℃",
-              "rain_probability": "6%",
+              "rain_probability": "3%",
               "rain_amount": "0.00",
               "snow_amount": "0.00",
               "wind": "남남동풍",
-              "updated_at": "2026-12-22 10:11"
+              "updated_at": "2026-12-23 01:11"
             }
           ]
         },
         {
           "provider": "웨더뉴스",
           "provider_code": "WEATHERNEWS",
-          "updated_at": "2026-12-22 09:34",
+          "updated_at": "2026-12-23 01:03",
           "rows": [
             {
               "time": "12/23 04:00",
               "weather": "흐림",
-              "temperature": "0.0℃",
+              "temperature": "-1.0℃",
               "rain_probability": "30%",
               "rain_amount": "0.00",
               "snow_amount": "0.00",
               "wind": "남풍",
-              "updated_at": "2026-12-22 09:34"
+              "updated_at": "2026-12-23 01:03"
             },
             {
               "time": "12/23 05:00",
@@ -502,7 +322,7 @@
               "rain_amount": "0.00",
               "snow_amount": "0.00",
               "wind": "남풍",
-              "updated_at": "2026-12-22 09:34"
+              "updated_at": "2026-12-23 01:03"
             },
             {
               "time": "12/23 06:00",
@@ -511,18 +331,18 @@
               "rain_probability": "30%",
               "rain_amount": "0.00",
               "snow_amount": "0.00",
-              "wind": "남풍",
-              "updated_at": "2026-12-22 09:34"
+              "wind": "남남동풍",
+              "updated_at": "2026-12-23 01:03"
             },
             {
               "time": "12/23 07:00",
               "weather": "흐림",
-              "temperature": "-1.0℃",
+              "temperature": "0.0℃",
               "rain_probability": "30%",
               "rain_amount": "0.00",
               "snow_amount": "0.00",
               "wind": "남남동풍",
-              "updated_at": "2026-12-22 09:34"
+              "updated_at": "2026-12-23 01:03"
             },
             {
               "time": "12/23 08:00",
@@ -531,8 +351,188 @@
               "rain_probability": "30%",
               "rain_amount": "0.00",
               "snow_amount": "0.00",
-              "wind": "남남동풍",
-              "updated_at": "2026-12-22 09:34"
+              "wind": "남동풍",
+              "updated_at": "2026-12-23 01:03"
+            }
+          ]
+        }
+      ]
+    },
+    "20261224": {
+      "region_code": "07200124",
+      "source_url": "https://weather.naver.com/compare/07200124",
+      "target_hours": "04:00-08:00",
+      "target_date": "20261224",
+      "updated_at": "2026-12-22 16:46 UTC",
+      "services": [
+        {
+          "provider": "아큐웨더",
+          "provider_code": "ACCUWEATHER",
+          "updated_at": "2026-12-23 01:13",
+          "rows": [
+            {
+              "time": "12/24 04:00",
+              "weather": "구름많음",
+              "temperature": "2.0℃",
+              "rain_probability": "0%",
+              "rain_amount": "0.00",
+              "snow_amount": "0.00",
+              "wind": "남남서풍",
+              "updated_at": "2026-12-23 01:13"
+            },
+            {
+              "time": "12/24 05:00",
+              "weather": "맑음",
+              "temperature": "3.0℃",
+              "rain_probability": "0%",
+              "rain_amount": "0.00",
+              "snow_amount": "0.00",
+              "wind": "남풍",
+              "updated_at": "2026-12-23 01:13"
+            },
+            {
+              "time": "12/24 06:00",
+              "weather": "맑음",
+              "temperature": "3.0℃",
+              "rain_probability": "0%",
+              "rain_amount": "0.00",
+              "snow_amount": "0.00",
+              "wind": "남동풍",
+              "updated_at": "2026-12-23 01:13"
+            },
+            {
+              "time": "12/24 07:00",
+              "weather": "안개",
+              "temperature": "2.0℃",
+              "rain_probability": "0%",
+              "rain_amount": "0.00",
+              "snow_amount": "0.00",
+              "wind": "동풍",
+              "updated_at": "2026-12-23 01:13"
+            },
+            {
+              "time": "12/24 08:00",
+              "weather": "안개",
+              "temperature": "1.0℃",
+              "rain_probability": "0%",
+              "rain_amount": "0.00",
+              "snow_amount": "0.00",
+              "wind": "북동풍",
+              "updated_at": "2026-12-23 01:13"
+            }
+          ]
+        },
+        {
+          "provider": "웨더채널",
+          "provider_code": "TWC",
+          "updated_at": "2026-12-23 01:11",
+          "rows": [
+            {
+              "time": "12/24 04:00",
+              "weather": "흐림",
+              "temperature": "3.0℃",
+              "rain_probability": "8%",
+              "rain_amount": "0.00",
+              "snow_amount": "0.00",
+              "wind": "서남서풍",
+              "updated_at": "2026-12-23 01:11"
+            },
+            {
+              "time": "12/24 05:00",
+              "weather": "맑음",
+              "temperature": "3.0℃",
+              "rain_probability": "8%",
+              "rain_amount": "0.00",
+              "snow_amount": "0.00",
+              "wind": "남남서풍",
+              "updated_at": "2026-12-23 01:11"
+            },
+            {
+              "time": "12/24 06:00",
+              "weather": "맑음",
+              "temperature": "2.0℃",
+              "rain_probability": "9%",
+              "rain_amount": "0.00",
+              "snow_amount": "0.00",
+              "wind": "남서풍",
+              "updated_at": "2026-12-23 01:11"
+            },
+            {
+              "time": "12/24 07:00",
+              "weather": "흐림",
+              "temperature": "1.0℃",
+              "rain_probability": "9%",
+              "rain_amount": "0.00",
+              "snow_amount": "0.00",
+              "wind": "남남서풍",
+              "updated_at": "2026-12-23 01:11"
+            },
+            {
+              "time": "12/24 08:00",
+              "weather": "흐림",
+              "temperature": "1.0℃",
+              "rain_probability": "9%",
+              "rain_amount": "0.00",
+              "snow_amount": "0.00",
+              "wind": "남남서풍",
+              "updated_at": "2026-12-23 01:11"
+            }
+          ]
+        },
+        {
+          "provider": "웨더뉴스",
+          "provider_code": "WEATHERNEWS",
+          "updated_at": "2026-12-23 01:03",
+          "rows": [
+            {
+              "time": "12/24 04:00",
+              "weather": "흐림",
+              "temperature": "4.0℃",
+              "rain_probability": "30%",
+              "rain_amount": "0.00",
+              "snow_amount": "0.00",
+              "wind": "서북서풍",
+              "updated_at": "2026-12-23 01:03"
+            },
+            {
+              "time": "12/24 05:00",
+              "weather": "구름 많음",
+              "temperature": "3.0℃",
+              "rain_probability": "10%",
+              "rain_amount": "0.00",
+              "snow_amount": "0.00",
+              "wind": "서북서풍",
+              "updated_at": "2026-12-23 01:03"
+            },
+            {
+              "time": "12/24 06:00",
+              "weather": "구름 많음",
+              "temperature": "3.0℃",
+              "rain_probability": "10%",
+              "rain_amount": "0.00",
+              "snow_amount": "0.00",
+              "wind": "북서풍",
+              "updated_at": "2026-12-23 01:03"
+            },
+            {
+              "time": "12/24 07:00",
+              "weather": "구름 많음",
+              "temperature": "2.0℃",
+              "rain_probability": "10%",
+              "rain_amount": "0.00",
+              "snow_amount": "0.00",
+              "wind": "북서풍",
+              "updated_at": "2026-12-23 01:03"
+            },
+            {
+              "time": "12/24 08:00",
+              "weather": "구름 많음",
+              "temperature": "2.0℃",
+              "rain_probability": "10%",
+              "rain_amount": "0.00",
+              "snow_amount": "0.00",
+              "wind": "북서풍",
+              "updated_at": "2026-12-23 01:03"
             }
           ]
         }
