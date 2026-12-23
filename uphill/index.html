@@ -457,7 +457,7 @@ function instructions(r){
 }
 function metres(m){return m>=1000?(m/1000).toFixed(2)+' km':Math.round(m)+' m'}
 const formatMetres=new Intl.NumberFormat('ko-KR',{maximumFractionDigits:0});
-function distance(m){return formatMetres.format(m)+' m'}
+function distance(m){return m>0&&m<1?'1 m 미만':formatMetres.format(m)+' m'}
 function eta(sec){
  const n=Math.max(0,Math.round(sec));
  return (n>=60?Math.floor(n/60)+'분 ':'')+n%60+'초'
@@ -598,8 +598,8 @@ function clockText(sec){
   else if(access&&lead.gap&&k==='start')k='end';
   let tip='';
   if(stage?.k==='track'||stage?.k==='link')tip='E17 트랙 출구 약 23 m · 추정 경로';
-  else if(access&&lead.gap&&left<100)tip='미확인 '+metres(lead.gap)+' 건너뛴 뒤 업힐 시작';
-  else if(!access&&lead.gap&&fromTrack&&at<12)tip='미확인 '+metres(lead.gap)+' 건너뜀 · 보도 확인';
+  else if(access&&lead.gap&&left<100)tip='미확인 '+distance(lead.gap)+' 건너뛴 뒤 업힐 시작';
+  else if(!access&&lead.gap&&fromTrack&&at<12)tip='미확인 '+distance(lead.gap)+' 건너뜀 · 보도 확인';
   else if(access&&stage?.k==='side'||!access&&r.mode==='road')tip='차도 중심선 참고 · 실제 보도 위치 확인';
   else if(stage?.k==='cross'||k==='cross'&&dist<26)tip='횡단 전 신호와 차량 확인';
   else if(stage?.k==='stairs'||k==='stairs'&&dist<26)tip='계단 포함 · 걸어서 이동';
