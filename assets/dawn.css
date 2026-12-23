@@ -150,7 +150,49 @@ header { background:var(--card); border-bottom:1px solid var(--line) }
 #rec-text { color:var(--sub); font-size:.9rem; line-height:1.6 }
 .warning #rec-text { color:var(--bad) }
 #gear-extra h3 { font-size:.84rem }
-#timeline,.provider-rows { display:grid; grid-template-columns:repeat(5,minmax(0,1fr)); gap:2px; margin:.85rem -.35rem 0 }
+.hourly-chart { position:relative; isolation:isolate; margin:.85rem -.35rem 0 }
+#timeline,.provider-rows { display:grid; grid-template-columns:repeat(5,minmax(0,1fr)) }
+.provider-rows { gap:2px; margin-inline:-.35rem }
+.time-slot { margin-inline:1px }
+#sunrise-track {
+    --dawn:#df7715; --night:#879cbb; --day:#ffbc56;
+    --rail-y:2.2rem; --label-half:3.12rem;
+    height:calc(var(--rail-y) + .5rem); pointer-events:none;
+}
+[data-theme=dark] #sunrise-track { --dawn:#ffb351; --night:#7387a8; --day:#ffc36e }
+.sunrise-axis {
+    position:absolute; inset-inline:0; top:var(--rail-y); height:3px;
+    background:linear-gradient(to right, var(--night) 10%, var(--night) calc(var(--rise-x) - 12%), var(--day) var(--rise-x));
+    clip-path:inset(0 10% round 2px);
+}
+.sunrise-caption {
+    position:absolute; top:0; left:clamp(var(--label-half), var(--rise-x), 100% - var(--label-half));
+    transform:translateX(-50%); display:flex; gap:.24rem; align-items:center; justify-content:center;
+    width:calc(2 * var(--label-half)); min-height:1.45rem; border-radius:.55rem;
+    color:var(--warn); background:#fff2d9; white-space:nowrap; font-size:.8rem; font-weight:700;
+    letter-spacing:-.01em; font-variant-numeric:tabular-nums;
+}
+[data-theme=dark] .sunrise-caption { background:#473321 }
+#sunrise-needle {
+    position:absolute; top:1.4rem; left:var(--rise-x); transform:translateX(-50%);
+    width:2px; height:calc(var(--rail-y) - 1rem); background:var(--dawn);
+}
+#sunrise-needle::before {
+    content:""; position:absolute; bottom:0; left:50%; transform:translateX(-50%);
+    width:.6rem; height:.6rem; background:var(--dawn); border-radius:50%; box-shadow:0 0 0 2px var(--card);
+}
+/* Continue the guide through the columns only where it clears the hourly text. */
+#sunrise-track::after {
+    content:""; position:absolute; top:calc(var(--rail-y) + .64rem); bottom:.25rem;
+    left:var(--rise-x); transform:translateX(-50%); z-index:1;
+    width:clamp(0px, (var(--clearance) - 1.36rem) * 4, 2px);
+    background:repeating-linear-gradient(to bottom, var(--dawn) 0 4px, transparent 4px 8px);
+    opacity:.76;
+}
+@media (max-width:33.99rem) {
+    /* The smaller hour labels leave room for the guide above the wind readings. */
+    #sunrise-track::after { width:clamp(0px, (var(--clearance) - 1.18rem) * 4, 2px); bottom:1.7rem }
+}
 .time-slot,.service-slot { display:flex; flex-direction:column; align-items:center; gap:.27rem; text-align:center; padding:.56rem 0; border-radius:.76rem; color:var(--sub); font-size:.82rem; font-weight:580; letter-spacing:0 }
 .time-slot > svg,.service-slot > svg { width:30px; height:30px }
 .time-slot b, .service-slot b { font-size:1.25rem; line-height:1.2; color:var(--ink); font-weight:680 }
@@ -265,7 +307,9 @@ footer { justify-content:space-between; color:var(--sub); margin:1rem 0 0; paddi
     .more,.meta,#training-label,.link { font-size:.88rem }
     .gear { gap:.7rem; margin-top:1rem; font-size:.87rem }
     .gear img { aspect-ratio:.9 }
-    #timeline { margin-top:1rem }
+    .hourly-chart { margin-top:.7rem }
+    #sunrise-track { --label-half:3.38rem; --rail-y:2.32rem }
+    .sunrise-caption { font-size:.875rem }
     .time-slot { gap:.5rem; padding:.75rem 0; font-size:1rem }
     .time-slot > svg { height:40px; width:40px }
     .time-slot b { font-size:1.68rem }
@@ -284,6 +328,7 @@ footer { justify-content:space-between; color:var(--sub); margin:1rem 0 0; paddi
     #forecast-training { gap:.55rem; padding-inline:.85rem }
 }
 @media (forced-colors:active) {
+    #sunrise-needle, #sunrise-needle::before, .sunrise-axis { forced-color-adjust:none; background:CanvasText }
     .time-slot[aria-pressed=true], .is-target { outline:2px solid Highlight }
     .hero { background:none; color:CanvasText }
 }

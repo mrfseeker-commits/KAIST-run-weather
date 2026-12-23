@@ -103,6 +103,21 @@
             row.humidity >= 90 ? 'humidity' : sky.includes('cloud') ? 'cloud' : 'clear';
     }
 
+    function renderSunriseMarker() {
+        const track = $('sunrise-track');
+        const minutes = hour => Number(hour.slice(0, 2)) * 60 + Number(hour.slice(3));
+        const start = minutes(forecastHours[0]);
+        const end = minutes(forecastHours[forecastHours.length - 1]);
+        track.hidden = sunrise == null || sunrise < start || sunrise > end;
+        if (track.hidden) return;
+
+        // Each timestamp is at the centre of a column, including the two end times.
+        const column = (sunrise - start) / (end - start) * (forecastHours.length - 1);
+        const step = 100 / forecastHours.length;
+        track.style.setProperty('--rise-x', (column + 0.5) * step + '%');
+        track.style.setProperty('--clearance', Math.abs(column - Math.round(column)) * step + '%');
+    }
+
     function renderTimeline() {
         const focused = [...timeline.children].indexOf(document.activeElement);
         timeline.replaceChildren(...weather.map((row, index) => {
@@ -118,6 +133,7 @@
             return slot;
         }));
         timeline.hidden = false;
+        renderSunriseMarker();
         $('hero-data').hidden = false;
         selectHour(selected);
         if (focused !== -1) timeline.children[focused].focus({preventScroll: true});
@@ -171,6 +187,7 @@
     function unavailable(message, retry) {
         weather = null;
         hero.dataset.weather = '';
+        $('sunrise-track').hidden = true;
         timeline.hidden = $('hero-data').hidden = $('attire').hidden = true;
         timeline.replaceChildren();
         text('issue', '');
@@ -197,7 +214,10 @@
         const k = koreaTimeParts(new Date(data.results.sunrise));
         if ([k.year, k.month, k.day].join('-') !== key) return;
         sunrise = Number(k.hour) * 60 + Number(k.minute);
-        text('sunrise-info', '일출 ' + k.hour + ':' + k.minute);
+        const time = k.hour + ':' + k.minute;
+        text('sunrise-info', '일출 ' + time);
+        text('sunrise-label', '일출 ' + time);
+        $('sunrise-label').dateTime = key + 'T' + time + '+09:00';
         $('sunrise').hidden = false;
         if (weather) { renderTimeline(); renderOutfit(); }
         renderServices();
