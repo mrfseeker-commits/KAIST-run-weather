@@ -29,6 +29,10 @@ class KmaStop(Exception):
     """A different issue time cannot fix configuration or access errors."""
 
 
+class KmaTransportError(requests.RequestException):
+    """Connection or read timeout persisted after the per-request retries."""
+
+
 class WeatherFetcher:
     """
     Fetches weather from Korea Open Data Portal (공공데이터포털).
@@ -66,15 +70,17 @@ class WeatherFetcher:
                 if resp.status_code not in (500, 502, 503, 504):
                     break
                 reason = f"HTTP {resp.status_code}"
+                failure = requests.RequestException
             except requests.exceptions.SSLError:
                 raise KmaStop("TLS error") from None
             except (requests.Timeout, requests.ConnectionError) as exc:
                 reason = type(exc).__name__
+                failure = KmaTransportError
             # Never print request URLs, response bodies or exception messages.
             print(f"KMA {issued.isoformat(timespec='minutes')} try={attempt} "
                   f"{reason} elapsed={time.monotonic() - started:.1f}s", flush=True)
             if attempt == 2:
-                raise requests.RequestException("retry budget exhausted")
+                raise failure("retry budget exhausted") from None
             time.sleep(2 + random.uniform(0, 2))
         if not resp.ok:
             raise ValueError("KMA HTTP " + str(resp.status_code))
@@ -319,8 +325,10 @@ def save_date_bundle(path, entries, preferred):
 
 
 FETCH_ERRORS = (requests.RequestException, ValueError, KeyError, TypeError, AttributeError, OverflowError)
-ULTRA_ERRORS = (KmaStop,) + FETCH_ERRORS
+# weather.yml uses these codes after publishing any successful source.
 COMPARISON_ONLY = 75
+KMA_NETWORK_DOWN = 76
+KMA_NETWORK_PARTIAL = 77
 
 
 def ultra_issue(now):
@@ -435,6 +443,7 @@ def collect_weather(now, keys, preferred):
     times = [f"{h:02d}:00" for h in range(4, 9)]
     refreshed = set()
     stopped = False
+    network_failure = False
     latest, previous = WeatherFetcher.base_candidates(now)
     for issued in (latest, previous):
         try:
@@ -446,6 +455,10 @@ def collect_weather(now, keys, preferred):
             print(f"::warning::KMA stopped ({exc})")
             stopped = True
             break
+        except KmaTransportError:
+            network_failure = True
+            print(f"::warning::KMA short {stamp(issued)} connection retries exhausted")
+            continue
         except FETCH_ERRORS as exc:
             print(f"::warning::KMA short {stamp(issued)}: {type(exc).__name__}")
             continue
@@ -460,7 +473,13 @@ def collect_weather(now, keys, preferred):
         try:
             items = WeatherFetcher.fetch_forecast(GRID_X, GRID_Y, issued, ultra=True)
             refreshed.update(apply_ultra(keys[0], hours[keys[0]], items, issued))
-        except ULTRA_ERRORS as exc:
+        except KmaTransportError:
+            network_failure = True
+            print("::warning::KMA ultra connection retries exhausted")
+        except KmaStop as exc:
+            stopped = True
+            print(f"::warning::KMA ultra stopped ({exc})")
+        except FETCH_ERRORS as exc:
             print(f"::warning::KMA ultra unavailable ({type(exc).__name__}); keeping complete rows")
 
     days = {}
@@ -479,9 +498,11 @@ def collect_weather(now, keys, preferred):
                              updated_at=updated, rows=rows)
         else:
             days[key] = saved[key]
+    # A later access, TLS or quota stop overrides an earlier connection failure.
+    retryable = network_failure and not stopped
     if not published:
         print("::warning::No complete KMA day refreshed; retaining the last KMA file")
-        return False
+        return False, retryable
     save_date_bundle(OUTPUT_FILE, days, preferred)
     print("KMA refreshed:", ", ".join(sorted(published)))
     if preferred not in published:
@@ -492,7 +513,7 @@ def collect_weather(now, keys, preferred):
             oldest = min(row["issued_at"], row["pop_issued_at"])
             if now - datetime.fromisoformat(oldest) >= timedelta(hours=6):
                 print(f"::warning::KMA {preferred} {row['time']} oldest issue {oldest}")
-    return True
+    return True, retryable
 
 
 def merge_service_day(old, new):
@@ -536,16 +557,18 @@ def collect_comparisons(keys, preferred):
         return False
 
 
-def main():
+def main(*, kma_only=False):
     now = get_kst_now()
     keys = [(now.date() + timedelta(days=i)).strftime("%Y%m%d") for i in (0, 1)]
     preferred = keys[int(now.hour >= 7)]
-    weather_ok = collect_weather(now, keys, preferred)
-    comparison_ok = collect_comparisons(keys, preferred)
+    weather_ok, retryable = collect_weather(now, keys, preferred)
+    comparison_ok = not kma_only and collect_comparisons(keys, preferred)
+    if retryable:
+        return KMA_NETWORK_PARTIAL if weather_ok else KMA_NETWORK_DOWN
     if not weather_ok:
         return COMPARISON_ONLY if comparison_ok else 1
     return 0
 
 
 if __name__ == "__main__":
-    raise SystemExit(main())
+    raise SystemExit(main(kma_only=os.getenv("KMA_ONLY") == "true"))

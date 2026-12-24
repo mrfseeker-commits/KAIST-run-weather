@@ -77,7 +77,7 @@ class SchedulerTest(unittest.TestCase):
     def test_persistent_timeout_preserves_both_files(self):
         for p in (self.kma, self.services):
             p.write_bytes(b'{"forecasts":{}}')
-        self.assertEqual(self.simulate(*[requests.ConnectTimeout("TEST_SECRET")] * 4), 1)
+        self.assertEqual(self.simulate(*[requests.ConnectTimeout("TEST_SECRET")] * 4), w.KMA_NETWORK_DOWN)
         self.assertEqual(self.get.call_count, 4)
         self.assertEqual(self.sleep.call_count, 2)
         self.compare.assert_called_once()
@@ -205,7 +205,7 @@ class SchedulerTest(unittest.TestCase):
         self.compare.return_value = {"20261225": {"target_date": "20261225", "services": [
             {"provider_code": "TWC", "rows": [{"time": "12/25 06:00", "updated_at": "2026-12-25 01:20"}]}]}}
         self.kma.write_bytes(b'{"forecasts":{}}')
-        self.assertEqual(self.simulate(*[requests.ConnectTimeout()] * 4), w.COMPARISON_ONLY)
+        self.assertEqual(self.simulate(*[requests.ConnectTimeout()] * 4), w.KMA_NETWORK_DOWN)
         self.assertEqual(self.kma.read_bytes(), b'{"forecasts":{}}')
         self.assertEqual(json.loads(self.services.read_text())["services"][0]["provider_code"], "TWC")
 
@@ -242,7 +242,7 @@ class SchedulerTest(unittest.TestCase):
                      rows=w.extract_required_hours(forecast(day).json()["response"]
                          ["body"]["items"]["item"], w.morning_times(day))))
         ultra = select_hours(forecast(day), "0500", ultra=True)
-        self.assertEqual(self.simulate(*[requests.ConnectTimeout()] * 4, ultra), 0)
+        self.assertEqual(self.simulate(*[requests.ConnectTimeout()] * 4, ultra), w.KMA_NETWORK_PARTIAL)
         bundle = json.loads(self.kma.read_text())
         self.assertEqual(bundle["rows"][0]["source"], "short")
         self.assertEqual(bundle["rows"][1]["source"], "ultra")
@@ -282,3 +282,46 @@ class SchedulerTest(unittest.TestCase):
         self.assertEqual((rows[2]["source"], rows[2]["temp"], rows[2]["pop"]), ("ultra", -4, 30))
         self.assertEqual(self.simulate(forecast("20261225", "20261226"), ValueError()), 0)
         self.assertEqual(json.loads(self.kma.read_text())["rows"][2], rows[2])
+
+    def test_new_runner_collects_only_kma(self):
+        self.get.side_effect = [forecast("20261225", "20261226"), ValueError()]
+        self.services.write_bytes(b'{"unmodified":true}')
+        with redirect_stdout(io.StringIO()):
+            self.assertEqual(w.main(kma_only=True), 0)
+        self.compare.assert_not_called()
+        self.assertEqual(self.services.read_bytes(), b'{"unmodified":true}')
+        self.assertEqual(len(json.loads(self.kma.read_text())["rows"]), 5)
+
+    def test_ultra_transport_failure_preserves_short_and_requests_retry(self):
+        self.assertEqual(self.simulate(forecast("20261225", "20261226"),
+                                       requests.ReadTimeout(), requests.ReadTimeout()), w.KMA_NETWORK_PARTIAL)
+        self.assertEqual(len(json.loads(self.kma.read_text())["rows"]), 5)
+
+    def test_quota_stop_overrides_previous_network_failure(self):
+        self.assertEqual(self.simulate(requests.ConnectionError(), requests.ConnectionError(),
+                                       Mock(status_code=429, ok=False)), 1)
+        self.assertEqual(self.get.call_count, 3)
+
+    def test_bad_payload_http_and_tls_do_not_request_new_runner(self):
+        self.assertEqual(self.simulate(ValueError(), ValueError()), 1)
+        self.assertEqual(self.simulate(*[Mock(status_code=503, ok=False, headers={})] * 4), 1)
+        self.assertEqual(self.simulate(requests.exceptions.SSLError("TEST_SECRET")), 1)
+
+    def test_comparison_only_without_transport_error_is_not_retryable(self):
+        self.compare.side_effect = None
+        self.compare.return_value = {"20261225": {"target_date": "20261225", "services": [
+            {"provider_code": "TWC", "rows": [{"time": "12/25 06:00"}]}]}}
+        self.assertEqual(self.simulate(Mock(status_code=401, ok=False)), w.COMPARISON_ONLY)
+        self.assertTrue(self.services.exists())
+
+
+def simulate_kma_outage():
+    """Manual Actions drill only. Exercise the real connection and exit-code path."""
+    with patch.object(w.WeatherFetcher, "SERVICE_KEY", "offline"), \
+            patch.object(w.requests, "get", side_effect=requests.ConnectTimeout()) as get, \
+            patch.object(w.time, "sleep"):
+        result = w.main(kma_only=True)
+    if result != w.KMA_NETWORK_DOWN or get.call_count < 4:
+        raise AssertionError("Expected exhausted KMA requests")
+    print(f"DRILL: simulated {get.call_count} KMA timeouts on the first runner only")
+    return result

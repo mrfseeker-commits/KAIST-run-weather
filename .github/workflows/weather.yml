@@ -8,31 +8,48 @@ on:
     - cron: '47 17,19 * * *'
     - cron: '37 18 * * *'
     - cron: '13,43 20 * * *'
-  workflow_dispatch: # Button to run manually
+  workflow_dispatch:
+    inputs:
+      verify_retry:
+        description: '첫 서버의 기상청 연결 실패 모의 후 새 서버에서 실조회 (저장 안 함)'
+        type: boolean
+        default: false
+        required: false
 
 concurrency:
   group: dawn-weather-main
   cancel-in-progress: false
 
+permissions:
+  contents: write
+
+env:
+  VERIFY_RETRY: ${{ inputs.verify_retry && 'true' || 'false' }}
+
 jobs:
   update-data:
     runs-on: ubuntu-latest
     timeout-minutes: 6
-    permissions:
-      contents: write # Important for committing back
-      
-    steps:
+    env:
+      KMA_ONLY: 'false'
+    outputs:
+      retry_kma: ${{ steps.collect.outputs.retry_kma }}
+    steps: &weather_steps
+      # Resolve the branch again on the second VM: the first may have pushed
+      # comparison data or a complete subset of the KMA forecasts.
       - name: Checkout Code
         uses: actions/checkout@v3
-        
+        with:
+          ref: ${{ github.ref }}
+
       - name: Set up Python
         uses: actions/setup-python@v4
         with:
           python-version: '3.10'
-          
+
       - name: Install Dependencies
         run: pip install requests python-dotenv
-        
+
       - name: Test weather scheduler offline
         run: python -m unittest -v test_weather_scheduler
 
@@ -42,18 +59,34 @@ jobs:
           DATA_GO_KR_API_KEY: ${{ secrets.DATA_GO_KR_API_KEY }}
         run: |
           status=0
-          python -u weather_scheduler.py || status=$?
-          if [ "$status" -eq 75 ]; then
-            echo "comparison_only=true" >> "$GITHUB_OUTPUT"
+          if [[ "$VERIFY_RETRY" == true && "$KMA_ONLY" == false ]]; then
+            python -u -c 'from test_weather_scheduler import simulate_kma_outage; raise SystemExit(simulate_kma_outage())' || status=$?
           else
-            exit "$status"
+            python -u weather_scheduler.py || status=$?
           fi
-        
+          echo "Weather collection status=$status kma_only=$KMA_ONLY verify_retry=$VERIFY_RETRY"
+          case "$status" in
+            0) ;;
+            75) echo "unresolved=true" >> "$GITHUB_OUTPUT" ;;
+            76|77)
+              if [[ "$KMA_ONLY" == false ]]; then
+                echo "retry_kma=true" >> "$GITHUB_OUTPUT"
+                echo "::warning::KMA network retries exhausted. Requesting one fresh runner."
+              else
+                echo "unresolved=true" >> "$GITHUB_OUTPUT"
+              fi ;;
+            *) exit "$status" ;;
+          esac
+
       - name: Commit and Push
+        if: env.VERIFY_RETRY != 'true'
         run: |
-          git config --global user.name "github-actions[bot]"
-          git config --global user.email "github-actions[bot]@users.noreply.github.com"
-          git add weather_data.json service_weather_data.json
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add weather_data.json
+          if [[ "$KMA_ONLY" == false ]]; then
+            git add service_weather_data.json
+          fi
           if git diff --cached --quiet; then
             echo "No changes to commit"
             exit 0
@@ -61,8 +94,17 @@ jobs:
           git commit -m "Update weather data"
           git push
 
-      - name: Report missing KMA after publishing comparison data
-        if: steps.collect.outputs.comparison_only == 'true'
+      - name: Report unresolved KMA failure
+        if: steps.collect.outputs.unresolved == 'true'
         run: |
-          echo "::error::Comparison updated but KMA unavailable. Last KMA file retained."
+          echo "::error::KMA update incomplete. Check Run Scheduler for the source and error."
           exit 1
+
+  retry-kma:
+    needs: update-data
+    if: needs.update-data.outputs.retry_kma == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 6
+    env:
+      KMA_ONLY: 'true'
+    steps: *weather_steps
