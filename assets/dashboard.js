@@ -92,9 +92,9 @@
         const issued = row.issued_at;
         const pop = row.pop_issued_at || issued;
         const ultra = row.source === 'ultra';
-        text('issue', row.time.slice(0, 2) + '시 기준 · 기상청 ' +
+        text('issue', row.time.slice(0, 2) + '시 예보 · 기상청 ' +
             (ultra ? '초단기 ' : '단기 ') + stamp(issued) +
-            ' 발표' + (ultra ? ' · 강수확률은 단기 ' + stamp(pop) + ' 발표분' : ''));
+            (ultra ? ' 기준 · 강수확률은 단기 ' + stamp(pop) + ' 발표분' : ' 발표'));
         const age = Math.floor((Date.now() - Date.parse(issued)) / 3600000);
         const popAge = Math.floor((Date.now() - Date.parse(pop)) / 3600000);
         text('forecast-status', age >= 6 ? '예보 갱신 지연 · ' + age + '시간 전 발표 자료입니다.' :

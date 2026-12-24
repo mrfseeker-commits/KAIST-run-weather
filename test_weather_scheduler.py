@@ -259,3 +259,26 @@ class SchedulerTest(unittest.TestCase):
         self.assertEqual(json.loads(self.kma.read_text())["rows"][2]["pty"], 3)
         with self.assertRaises(ValueError):
             w.category_number("2.5")
+
+    def test_portal_returns_top_of_hour_for_half_hour_request(self):
+        self.now = self.now.replace(hour=5, minute=3)
+        ultra = select_hours(forecast("20261225"), "0500", ultra=True)
+        for i in ultra.json()["response"]["body"]["items"]["item"]:
+            i.update(baseDate="20261225", baseTime="0400", nx=67, ny=101)
+        self.assertEqual(self.simulate(forecast("20261225", "20261226"), ultra), 0)
+        self.assertEqual(self.get.call_args.kwargs["params"]["base_time"], "0430")
+        rows = json.loads(self.kma.read_text())["rows"]
+        self.assertEqual([r["source"] for r in rows], ["short"] + ["ultra"] * 4)
+        self.assertTrue(all(r["issued_at"][11:16] == "04:00" for r in rows[1:]))
+        self.assertTrue(all(r["pop_issued_at"][11:16] == "02:00" for r in rows))
+
+    def test_ultra_tie_keeps_short_probability_and_ultra_conditions(self):
+        self.now = self.now.replace(hour=5, minute=47)
+        ultra = select_hours(forecast("20261225"), "0600", ultra=True)
+        for i in ultra.json()["response"]["body"]["items"]["item"]:
+            i.update(baseDate="20261225", baseTime="0500", nx=67, ny=101)
+        self.assertEqual(self.simulate(forecast("20261225", "20261226"), ultra), 0)
+        rows = json.loads(self.kma.read_text())["rows"]
+        self.assertEqual((rows[2]["source"], rows[2]["temp"], rows[2]["pop"]), ("ultra", -4, 30))
+        self.assertEqual(self.simulate(forecast("20261225", "20261226"), ValueError()), 0)
+        self.assertEqual(json.loads(self.kma.read_text())["rows"][2], rows[2])

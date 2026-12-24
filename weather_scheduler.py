@@ -1,6 +1,5 @@
 import json
 import random
-import re
 import time
 import requests
 import math
@@ -386,7 +385,7 @@ def merge_hours(hours, items, issued, *, ultra=False):
             values = fields[target]
             if ultra:
                 # An ultra forecast has no POP. Never invent one or borrow from another hour.
-                if not old or issue <= old["issued_at"] or "T1H" not in values:
+                if not old or issue < old["issued_at"] or "T1H" not in values:
                     continue
                 values = {**values, "TMP": values["T1H"], "POP": old["pop"]}
             try:
@@ -398,7 +397,8 @@ def merge_hours(hours, items, issued, *, ultra=False):
                 if "humidity" not in row:
                     continue
                 row.update(source="ultra", issued_at=issue, pop_issued_at=old["pop_issued_at"])
-            elif old and issue < old["issued_at"]:
+            elif old and (issue < old["issued_at"] or
+                          (issue == old["issued_at"] and old["source"] == "ultra")):
                 if issue <= old["pop_issued_at"]:
                     continue
                 row = {**old, "pop": row["pop"], "pop_issued_at": issue}
@@ -409,22 +409,24 @@ def merge_hours(hours, items, issued, *, ultra=False):
     return accepted
 
 
-def ultra_summary(items):
-    """Only bounded, allowlisted public forecast data. Never log the request or API key."""
-    wanted = {"T1H", "TMP", "PTY", "SKY", "WSD", "REH", "RN1", "LGT", "VEC", "UUU", "VVV"}
-    def numeric(x):
-        return str(x) if re.fullmatch(r"-?[0-9]{1,8}(?:[.][0-9]{1,4})?", str(x)) else "?"
-    groups = {}
-    for item in items:
-        if not isinstance(item, dict):
+def apply_ultra(key, slots, items, requested):
+    # The portal accepts HH:30 but may return baseTime HH:00. Keep the actual
+    # clock, never a different date/hour, and never combine two issue groups.
+    accepted = set()
+    for base in (requested, requested.replace(minute=0)):
+        group = [i for i in items if isinstance(i, dict)
+                 and str(i.get("baseTime", requested.strftime("%H%M"))).zfill(4) == base.strftime("%H%M")]
+        if not group:
             continue
-        key = tuple(numeric(item.get(k)) for k in ("baseDate", "baseTime", "nx", "ny", "fcstDate", "fcstTime"))
-        cat = str(item.get("category"))
-        if cat in wanted:
-            groups.setdefault(key, {})[cat] = numeric(item.get("fcstValue"))
-    print(f"KMA ultra: {len(items)} fields in {len(groups)} slots")
-    for key, values in sorted(groups.items())[:6]:
-        print("KMA ultra sample", *key, values)
+        merged = merge_hours({key: slots}, group, base, ultra=True)
+        accepted.update(merged)
+        clocks = ", ".join(sorted(t for _, t in merged))
+        print(f"KMA ultra requested {stamp(requested)} base {stamp(base)}: "
+              f"{clocks or 'no newer complete slots'}")
+    if not accepted and any(row["issued_at"] < stamp(requested.replace(minute=0))
+                            and clock[:2] > requested.strftime("%H") for clock, row in slots.items()):
+        print("::warning::KMA ultra did not cover any eligible hour; retaining prior forecasts")
+    return accepted
 
 
 def collect_weather(now, keys, preferred):
@@ -457,12 +459,7 @@ def collect_weather(now, keys, preferred):
         issued = ultra_issue(now)
         try:
             items = WeatherFetcher.fetch_forecast(GRID_X, GRID_Y, issued, ultra=True)
-            accepted = merge_hours({keys[0]: hours[keys[0]]}, items, issued, ultra=True)
-            refreshed.update(accepted)
-            if not accepted:
-                ultra_summary(items)
-            clocks = ", ".join(sorted(t for _, t in accepted))
-            print(f"KMA ultra {stamp(issued)}: {clocks or 'no newer complete slots'}")
+            refreshed.update(apply_ultra(keys[0], hours[keys[0]], items, issued))
         except ULTRA_ERRORS as exc:
             print(f"::warning::KMA ultra unavailable ({type(exc).__name__}); keeping complete rows")
 
