@@ -238,7 +238,10 @@
                     '기상청 예보가 불완전해 표시할 수 없습니다.', true);
             }
             weather = data.rows;
-            text('forecast-status', '');
+            // Display the actual KMA issue age even if the file was just re-saved.
+            const age = Date.now() - Date.parse(data.issued_at);
+            text('forecast-status', age >= 6 * 3600000 ?
+                '예보 갱신 지연 · ' + Math.floor(age / 3600000) + '시간 전 발표 자료입니다.' : '');
             $('retry').hidden = true;
             text('issue', '기상청 · ' + data.issued_at.slice(5, 10).replace('-', '/') + ' ' + data.issued_at.slice(11, 16) + ' 발표');
             renderTimeline();

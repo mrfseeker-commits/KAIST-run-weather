@@ -1,4 +1,6 @@
 import json
+import random
+import time
 import requests
 import math
 import os
@@ -22,6 +24,11 @@ def get_kst_now():
     """Returns current datetime in KST (UTC+9)."""
     return datetime.now(ZoneInfo("Asia/Seoul"))
 
+
+class KmaStop(Exception):
+    """A different issue time cannot fix configuration or access errors."""
+
+
 class WeatherFetcher:
     """
     Fetches weather from Korea Open Data Portal (공공데이터포털).
@@ -41,13 +48,33 @@ class WeatherFetcher:
     @classmethod
     def fetch_forecast(cls, nx, ny, issued):
         if not cls.SERVICE_KEY:
-            raise ValueError("KMA API key not configured")
+            raise KmaStop("missing key")
         params = {
             "serviceKey": cls.SERVICE_KEY, "numOfRows": 1000, "pageNo": 1, "dataType": "JSON",
             "base_date": issued.strftime("%Y%m%d"), "base_time": issued.strftime("%H%M"),
             "nx": nx, "ny": ny,
         }
-        resp = requests.get(cls.BASE_URL, params=params, timeout=30)
+        # Both issues use the same host. Retry a transient error once per issue.
+        for attempt in (1, 2):
+            started = time.monotonic()
+            try:
+                resp = requests.get(cls.BASE_URL, params=params, timeout=(5, 15))
+                if resp.status_code in (400, 401, 403, 429) or (
+                        not resp.ok and "Retry-After" in resp.headers):
+                    raise KmaStop(f"HTTP {resp.status_code}")
+                if resp.status_code not in (500, 502, 503, 504):
+                    break
+                reason = f"HTTP {resp.status_code}"
+            except requests.exceptions.SSLError:
+                raise KmaStop("TLS error") from None
+            except (requests.Timeout, requests.ConnectionError) as exc:
+                reason = type(exc).__name__
+            # Never print request URLs, response bodies or exception messages.
+            print(f"KMA {issued.isoformat(timespec='minutes')} try={attempt} "
+                  f"{reason} elapsed={time.monotonic() - started:.1f}s", flush=True)
+            if attempt == 2:
+                raise requests.RequestException("retry budget exhausted")
+            time.sleep(2 + random.uniform(0, 2))
         if not resp.ok:
             raise ValueError("KMA HTTP " + str(resp.status_code))
         response = resp.json().get("response", {})
@@ -302,6 +329,9 @@ def main():
     for issued in WeatherFetcher.base_candidates(now):
         try:
             items = WeatherFetcher.fetch_forecast(GRID_X, GRID_Y, issued)
+        except KmaStop as exc:
+            print(f"::error::KMA stopped ({exc})")
+            break
         except (requests.RequestException, ValueError, KeyError, TypeError, AttributeError) as exc:
             # Request exception strings can contain the full URL, including the key.
             print(f"KMA attempt {issued.isoformat(timespec='minutes')} failed: {type(exc).__name__}")
@@ -325,8 +355,16 @@ def main():
                 refreshed.add(key)
         if not remaining:
             break
+    try:
+        issued = datetime.fromisoformat(forecasts[preferred]["issued_at"])
+        age = (now - issued).total_seconds() / 3600
+        if preferred not in refreshed or age >= 6:
+            print(f"::warning::KMA target {preferred} issue age={age:.1f}h "
+                  f"refreshed={preferred in refreshed}")
+    except (KeyError, TypeError, ValueError):
+        print(f"::warning::KMA target {preferred} has no usable issue time")
     if not refreshed:
-        print("KMA: no fresh complete forecast for either date; previous files left unchanged.")
+        print("::error::KMA: no fresh complete forecast for either date; previous files left unchanged.")
         return 1
     save_date_bundle(OUTPUT_FILE, forecasts, preferred)
     print(f"KMA saved forecast dates: {', '.join(sorted(forecasts))}; refreshed: {', '.join(sorted(refreshed))}")
@@ -345,7 +383,7 @@ def main():
         print(f"Comparison saved forecast dates: {', '.join(sorted(comparisons))}")
     except (requests.RequestException, ValueError, KeyError, TypeError, AttributeError) as exc:
         # This source is optional; a failure must not block publishing valid KMA data.
-        print(f"Comparison unavailable ({type(exc).__name__}); previous file left unchanged.")
+        print(f"::warning::Comparison unavailable ({type(exc).__name__}); previous file left unchanged.")
     return 0
 
 
