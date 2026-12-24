@@ -2,9 +2,17 @@ name: Weather Update Service
 
 on:
   schedule:
-    # Avoid the top-of-hour queue and allow KMA's 10-minute delivery buffer.
-    - cron: '17 * * * *'
+    # UTC. KST 02:17/47, 03:37, 04:17/47, 05:13/43, 06:17,
+    # then 08:17, 11:17, 14:17, 17:17, 20:17, 23:17.
+    - cron: '17 2,5,8,11,14,17,19,21,23 * * *'
+    - cron: '47 17,19 * * *'
+    - cron: '37 18 * * *'
+    - cron: '13,43 20 * * *'
   workflow_dispatch: # Button to run manually
+
+concurrency:
+  group: dawn-weather-main
+  cancel-in-progress: false
 
 jobs:
   update-data:
@@ -29,9 +37,17 @@ jobs:
         run: python -m unittest -v test_weather_scheduler
 
       - name: Run Scheduler
+        id: collect
         env:
           DATA_GO_KR_API_KEY: ${{ secrets.DATA_GO_KR_API_KEY }}
-        run: python -u weather_scheduler.py
+        run: |
+          status=0
+          python -u weather_scheduler.py || status=$?
+          if [ "$status" -eq 75 ]; then
+            echo "comparison_only=true" >> "$GITHUB_OUTPUT"
+          else
+            exit "$status"
+          fi
         
       - name: Commit and Push
         run: |
@@ -44,3 +60,9 @@ jobs:
           fi
           git commit -m "Update weather data"
           git push
+
+      - name: Report missing KMA after publishing comparison data
+        if: steps.collect.outputs.comparison_only == 'true'
+        run: |
+          echo "::error::Comparison updated but KMA unavailable. Last KMA file retained."
+          exit 1

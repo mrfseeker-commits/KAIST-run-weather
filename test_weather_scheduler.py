@@ -22,6 +22,19 @@ def forecast(*dates):
     return r
 
 
+def select_hours(response, start, *, ultra=False):
+    body = response.json()["response"]["body"]["items"]
+    body["item"] = [i for i in body["item"] if i["fcstTime"] >= start]
+    if ultra:
+        body["item"] = [i for i in body["item"] if i["category"] != "POP"]
+        for i in body["item"]:
+            if i["category"] == "TMP":
+                i.update(category="T1H", fcstValue="-4")
+            if i["category"] == "PTY":
+                i["fcstValue"] = "3"
+    return response
+
+
 class SchedulerTest(unittest.TestCase):
     def setUp(self):
         tmp = tempfile.TemporaryDirectory()
@@ -52,7 +65,7 @@ class SchedulerTest(unittest.TestCase):
 
     def test_timeout_then_same_issue_recovers(self):
         self.assertEqual(self.simulate(requests.ConnectTimeout("TEST_SECRET"),
-                                      forecast("20261225", "20261226")), 0)
+                                      forecast("20261225", "20261226"), Mock(ok=False, status_code=403)), 0)
         self.assertEqual(self.get.call_args_list[0], self.get.call_args_list[1])
         self.sleep.assert_called_once()
         data = json.loads(self.kma.read_text())
@@ -67,14 +80,14 @@ class SchedulerTest(unittest.TestCase):
         self.assertEqual(self.simulate(*[requests.ConnectTimeout("TEST_SECRET")] * 4), 1)
         self.assertEqual(self.get.call_count, 4)
         self.assertEqual(self.sleep.call_count, 2)
-        self.compare.assert_not_called()
+        self.compare.assert_called_once()
         for p in (self.kma, self.services):
             self.assertEqual(p.read_bytes(), b'{"forecasts":{}}')
 
     def test_http_recovery_and_optional_provider_failure(self):
         self.services.write_bytes(b'{}')
         self.assertEqual(self.simulate(Mock(status_code=503, ok=False, headers={}),
-                                      forecast("20261225", "20261226")), 0)
+                                      forecast("20261225", "20261226"), ValueError()), 0)
         self.compare.assert_called_once()
         self.assertEqual(self.services.read_bytes(), b'{}')
         self.assertTrue(self.kma.exists())
@@ -108,7 +121,7 @@ class SchedulerTest(unittest.TestCase):
 
     def test_incomplete_today_uses_prior_issue_only_for_today(self):
         self.now = self.now.replace(hour=6)
-        self.assertEqual(self.simulate(forecast("20261226"), forecast("20261225")), 0)
+        self.assertEqual(self.simulate(forecast("20261226"), forecast("20261225"), ValueError()), 0)
         days = json.loads(self.kma.read_text())["forecasts"]
         self.assertEqual(days["20261225"]["issued_at"], "2026-12-25T02:00+09:00")
         self.assertEqual(days["20261226"]["issued_at"], "2026-12-25T05:00+09:00")
@@ -121,7 +134,7 @@ class SchedulerTest(unittest.TestCase):
         w.save_json(self.kma, prior)
         bad = forecast("20261225")
         bad.json.return_value["response"]["body"]["items"]["item"][0]["fcstValue"] = "nan"
-        self.assertEqual(self.simulate(bad, forecast("20261225")), 1)
+        self.assertEqual(self.simulate(bad, forecast("20261225"), ValueError()), 1)
         self.assertEqual(json.loads(self.kma.read_text()), prior)
 
     def test_cutover_and_delivery_buffer(self):
@@ -130,3 +143,108 @@ class SchedulerTest(unittest.TestCase):
         for minute, expected in [(9, "2026122423"), (10, "2026122502")]:
             issued = w.WeatherFetcher.base_candidates(self.now.replace(minute=minute))[0]
             self.assertEqual(issued.strftime("%Y%m%d%H"), expected)
+
+    def test_clock_for_hourly_ultra(self):
+        for clock, expected in [("00:17", "202612242330"), ("04:44", "202612250330"),
+                                ("04:45", "202612250430"), ("05:13", "202612250430")]:
+            now = datetime.fromisoformat("2026-12-25T" + clock + "+09:00")
+            self.assertEqual(w.ultra_issue(now).strftime("%Y%m%d%H%M"), expected)
+
+    def test_05_issue_plus_ultra_and_previous_issue_slots(self):
+        self.now = self.now.replace(hour=5, minute=13)
+        morning = select_hours(forecast("20261225"), "0600")
+        items = morning.json()["response"]["body"]["items"]["item"]
+        items.extend(forecast("20261226").json()["response"]["body"]["items"]["item"])
+        ultra = select_hours(forecast("20261225"), "0500", ultra=True)
+        self.assertEqual(self.simulate(morning, forecast("20261225"), ultra), 0)
+        days = json.loads(self.kma.read_text())["forecasts"]
+        rows = days["20261225"]["rows"]
+        self.assertEqual([r["issued_at"][11:16] for r in rows],
+                         ["02:00", "04:30", "05:00", "05:00", "05:00"])
+        self.assertEqual(rows[1]["pop_issued_at"][11:16], "02:00")
+        self.assertEqual(rows[1]["pop"], 30)
+        self.assertEqual(rows[1]["temp"], -4)
+        self.assertEqual(rows[2]["temp"], 2)
+        self.assertTrue(all(r["source"] == "short" for r in days["20261226"]["rows"]))
+        self.assertTrue(self.get.call_args.args[0].endswith("/getUltraSrtFcst"))
+        self.assertEqual(self.get.call_args.kwargs["params"]["base_time"], "0430")
+
+    def test_ultra_snow_does_not_replace_short_pop(self):
+        self.now = self.now.replace(hour=5, minute=47)
+        ultra = select_hours(forecast("20261225"), "0600", ultra=True)
+        self.assertEqual(self.simulate(forecast("20261225", "20261226"), ultra), 0)
+        rows = json.loads(self.kma.read_text())["rows"]
+        self.assertEqual([r["pty"] for r in rows], [0, 0, 3, 3, 3])
+        self.assertEqual(rows[2]["pop"], 30)
+        self.assertEqual(rows[2]["pop_issued_at"][11:16], "05:00")
+        self.assertEqual(rows[2]["issued_at"][11:16], "05:30")
+
+    def test_missing_hour_and_bad_ultra_never_create_dummy_rows(self):
+        hour_map = {"20261225": {}}
+        raw = select_hours(forecast("20261225"), "0600", ultra=True)
+        items = raw.json()["response"]["body"]["items"]["item"]
+        self.assertFalse(w.merge_hours(hour_map, items, self.now, ultra=True))
+        self.assertEqual(self.simulate(select_hours(forecast("20261225"), "0600"),
+                                       ValueError(), raw), 1)
+        self.assertFalse(self.kma.exists())
+
+    def test_ultra_rejected_for_wrong_grid_bad_humidity_or_stale_base(self):
+        raw = select_hours(forecast("20261225"), "0600", ultra=True)
+        for i in raw.json()["response"]["body"]["items"]["item"]:
+            if i["fcstTime"] == "0600":
+                i["nx"] = 1
+            elif i["fcstTime"] == "0700":
+                i["baseTime"] = "0130"
+            elif i["category"] == "REH":
+                i["fcstValue"] = "-99"
+        self.assertEqual(self.simulate(forecast("20261225", "20261226"), raw), 0)
+        self.assertTrue(all(r["source"] == "short" for r in json.loads(self.kma.read_text())["rows"]))
+
+    def test_comparison_still_published_after_both_kma_requests_fail(self):
+        self.compare.side_effect = None
+        self.compare.return_value = {"20261225": {"target_date": "20261225", "services": [
+            {"provider_code": "TWC", "rows": [{"time": "12/25 06:00", "updated_at": "2026-12-25 01:20"}]}]}}
+        self.kma.write_bytes(b'{"forecasts":{}}')
+        self.assertEqual(self.simulate(*[requests.ConnectTimeout()] * 4), w.COMPARISON_ONLY)
+        self.assertEqual(self.kma.read_bytes(), b'{"forecasts":{}}')
+        self.assertEqual(json.loads(self.services.read_text())["services"][0]["provider_code"], "TWC")
+
+    def test_merge_comparison_uses_same_date_and_newer_hour_only(self):
+        def day(*rows):
+            return {"target_date": "20261225", "services": [{"provider_code": "TWC",
+                "rows": [dict(time=t, updated_at=s) for t, s in rows]}]}
+        old = day(("12/25 04:00", "03:00"), ("12/25 05:00", "03:00"), ("12/25 06:00", "03:00"))
+        new = day(("12/25 05:00", "02:00"), ("12/25 06:00", "04:00"), ("12/26 07:00", "05:00"))
+        merged = w.merge_service_day(old, new)["services"][0]["rows"]
+        self.assertEqual([r["updated_at"] for r in merged], ["03:00", "03:00", "04:00"])
+
+    def test_repeat_short_does_not_erase_ultra_and_newer_pop_can_be_added(self):
+        key = "20261225"
+        slots = {key: {}}
+        def items(resp):
+            return resp.json()["response"]["body"]["items"]["item"]
+        short = items(forecast(key))
+        w.merge_hours(slots, short, self.now.replace(hour=2, minute=0))
+        ultra = items(select_hours(forecast(key), "0600", ultra=True))
+        w.merge_hours(slots, ultra, self.now.replace(hour=5, minute=30), ultra=True)
+        for item in short:
+            if item["category"] == "POP":
+                item["fcstValue"] = "70"
+        w.merge_hours(slots, short, self.now.replace(hour=5, minute=0))
+        row = slots[key]["06:00"]
+        self.assertEqual((row["temp"], row["pty"], row["pop"]), (-4, 3, 70))
+        self.assertEqual(row["issued_at"][11:16], "05:30")
+
+    def test_cached_short_supports_ultra_during_short_outage(self):
+        self.now = self.now.replace(hour=4, minute=47)
+        day = "20261225"
+        w.save_json(self.kma, dict(target_date=day, issued_at="2026-12-25T02:00+09:00",
+                     rows=w.extract_required_hours(forecast(day).json()["response"]
+                         ["body"]["items"]["item"], w.morning_times(day))))
+        ultra = select_hours(forecast(day), "0500", ultra=True)
+        self.assertEqual(self.simulate(*[requests.ConnectTimeout()] * 4, ultra), 0)
+        bundle = json.loads(self.kma.read_text())
+        self.assertEqual(bundle["rows"][0]["source"], "short")
+        self.assertEqual(bundle["rows"][1]["source"], "ultra")
+        self.assertEqual(bundle["rows"][1]["pop_issued_at"][11:16], "02:00")
+        self.assertEqual(bundle["issued_at"][11:16], "04:30")

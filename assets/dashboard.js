@@ -88,6 +88,17 @@
         renderConditions();
         if (!weather) return;
         const row = weather[index];
+        const stamp = iso => iso.slice(5, 10).replace('-', '/') + ' ' + iso.slice(11, 16);
+        const issued = row.issued_at;
+        const pop = row.pop_issued_at || issued;
+        const ultra = row.source === 'ultra';
+        text('issue', row.time.slice(0, 2) + '시 기준 · 기상청 ' +
+            (ultra ? '초단기 ' : '단기 ') + stamp(issued) +
+            ' 발표' + (ultra ? ' · 강수확률은 단기 ' + stamp(pop) + ' 발표분' : ''));
+        const age = Math.floor((Date.now() - Date.parse(issued)) / 3600000);
+        const popAge = Math.floor((Date.now() - Date.parse(pop)) / 3600000);
+        text('forecast-status', age >= 6 ? '예보 갱신 지연 · ' + age + '시간 전 발표 자료입니다.' :
+            popAge >= 6 ? '강수확률 갱신 지연 · ' + popAge + '시간 전 발표 자료입니다.' : '');
         for (const [i, button] of Array.from(timeline.children).entries()) {
             button.setAttribute('aria-pressed', String(i === index));
         }
@@ -175,6 +186,7 @@
                 const hour = forecastHours[i];
                 const cell = element('div', 'service-slot');
                 const label = row?.weather || '—';
+                if (row?.updated_at) cell.title = hour + ' 예보 · ' + row.updated_at + ' 발표';
                 cell.append(element('span', '', hour), icon(skyIcon(label, hour, sunrise)),
                     element('b', '', String(row?.temperature || '—').replace('.0℃', '°').replace('℃', '°')),
                     element('span', '', label), element('span', 'pop', row?.rain_probability || '—'));
@@ -237,13 +249,9 @@
                 return unavailable(status === 'pending' ? '해당 날짜의 기상청 예보 갱신 대기 중입니다.' :
                     '기상청 예보가 불완전해 표시할 수 없습니다.', true);
             }
-            weather = data.rows;
-            // Display the actual KMA issue age even if the file was just re-saved.
-            const age = Date.now() - Date.parse(data.issued_at);
-            text('forecast-status', age >= 6 * 3600000 ?
-                '예보 갱신 지연 · ' + Math.floor(age / 3600000) + '시간 전 발표 자료입니다.' : '');
+            // Legacy single-issue bundles are still supported.
+            weather = data.rows.map(row => ({...row, issued_at: row.issued_at || data.issued_at}));
             $('retry').hidden = true;
-            text('issue', '기상청 · ' + data.issued_at.slice(5, 10).replace('-', '/') + ' ' + data.issued_at.slice(11, 16) + ' 발표');
             renderTimeline();
             renderOutfit();
             renderServices();

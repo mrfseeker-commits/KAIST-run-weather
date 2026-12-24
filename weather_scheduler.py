@@ -46,7 +46,8 @@ class WeatherFetcher:
         return (latest, latest - timedelta(hours=3))
 
     @classmethod
-    def fetch_forecast(cls, nx, ny, issued):
+    def fetch_forecast(cls, nx, ny, issued, *, ultra=False):
+        url = cls.BASE_URL.rsplit("/", 1)[0] + "/getUltraSrtFcst" if ultra else cls.BASE_URL
         if not cls.SERVICE_KEY:
             raise KmaStop("missing key")
         params = {
@@ -58,7 +59,7 @@ class WeatherFetcher:
         for attempt in (1, 2):
             started = time.monotonic()
             try:
-                resp = requests.get(cls.BASE_URL, params=params, timeout=(5, 15))
+                resp = requests.get(url, params=params, timeout=(5, 15))
                 if resp.status_code in (400, 401, 403, 429) or (
                         not resp.ok and "Retry-After" in resp.headers):
                     raise KmaStop(f"HTTP {resp.status_code}")
@@ -216,12 +217,14 @@ def parse_forecast_items(items):
     Groups by fcstDate + fcstTime and extracts weather categories.
     """
     if not items:
-        return []
+        return {}
     
     # Group items by forecast datetime
     forecast_map = {}
     
     for item in items:
+        if not isinstance(item, dict) or not isinstance(item.get("category"), str):
+            continue
         fcst_date = item.get('fcstDate', '')
         fcst_time = item.get('fcstTime', '')
         category = item.get('category', '')
@@ -248,7 +251,7 @@ def morning_times(key):
 
 
 def extract_required_hours(items, target_times):
-    forecast = parse_forecast_items(items)
+    forecast = items if isinstance(items, dict) else parse_forecast_items(items)
     sky_map = {"1": "Clear", "3": "Cloudy", "4": "Overcast"}
     out = []
     for target in target_times:
@@ -257,7 +260,7 @@ def extract_required_hours(items, target_times):
         temp, wind = float(fields["TMP"]), float(fields["WSD"])
         pop, pty = int(fields["POP"]), int(fields["PTY"])
         sky = sky_map[fields["SKY"]]
-        if not (math.isfinite(temp) and -60 <= temp <= 60 and math.isfinite(wind) and wind >= 0
+        if not (math.isfinite(temp) and -60 <= temp <= 60 and math.isfinite(wind) and 0 <= wind <= 150
                 and 0 <= pop <= 100 and 0 <= pty <= 7):
             raise ValueError("invalid forecast row")
         row = {"time": target[8:10] + ":00", "temp": temp, "wind": wind,
@@ -307,83 +310,214 @@ def save_date_bundle(path, entries, preferred):
     save_json(path, {**latest, "forecasts": entries})
 
 
+FETCH_ERRORS = (requests.RequestException, ValueError, KeyError, TypeError, AttributeError, OverflowError)
+ULTRA_ERRORS = (KmaStop,) + FETCH_ERRORS
+COMPARISON_ONLY = 75
+
+
+def ultra_issue(now):
+    # This public data portal product exposes HH:30 after HH:45.
+    return (now - timedelta(minutes=45)).replace(minute=30, second=0, microsecond=0)
+
+
+def stamp(dt):
+    return dt.isoformat(timespec="minutes")
+
+
+def valid_stamp(value):
+    try:
+        dt = datetime.fromisoformat(value)
+        return dt.utcoffset() == timedelta(hours=9) and stamp(dt) == value
+    except (ValueError, TypeError):
+        return False
+
+
+def cached_hours(day):
+    """Normalize old bundles without promoting the bundle's newest issue to every row."""
+    rows = {}
+    for raw in day.get("rows", []):
+        if not isinstance(raw, dict):
+            continue
+        row = dict(raw)
+        row.setdefault("source", "short")
+        row.setdefault("issued_at", day.get("issued_at"))
+        row.setdefault("pop_issued_at", row["issued_at"])
+        try:
+            valid = (row["source"] in ("short", "ultra") and valid_stamp(row["issued_at"])
+                     and valid_stamp(row["pop_issued_at"]) and row["pop_issued_at"] <= row["issued_at"]
+                     and type(row["temp"]) in (float, int) and -60 <= row["temp"] <= 60
+                     and type(row["wind"]) in (float, int)
+                     and 0 <= row["wind"] <= 150 and row["sky"] in ("Clear", "Cloudy", "Overcast")
+                     and type(row["pty"]) is int and 0 <= row["pty"] <= 7
+                     and type(row["pop"]) is int and 0 <= row["pop"] <= 100)
+            if valid and isinstance(row["time"], str):
+                rows[row["time"]] = row
+        except (KeyError, TypeError):
+            continue
+    return rows
+
+
+def merge_hours(hours, items, issued, *, ultra=False):
+    """Only combine equal date/hour slots. POP always has a separate short-range clock."""
+    issue = stamp(issued)
+    base_date, base_time = issued.strftime("%Y%m%d"), issued.strftime("%H%M")
+    fields = parse_forecast_items(
+        item for item in items if isinstance(item, dict)
+        and str(item.get("baseDate", base_date)) == base_date
+        and str(item.get("baseTime", base_time)).zfill(4) == base_time
+        and str(item.get("nx", GRID_X)) == str(GRID_X)
+        and str(item.get("ny", GRID_Y)) == str(GRID_Y))
+    accepted = set()
+    for key, slots in hours.items():
+        for target in morning_times(key):
+            if target not in fields:
+                continue
+            clock = target[8:10] + ":00"
+            old = slots.get(clock)
+            values = fields[target]
+            if ultra:
+                # An ultra forecast has no POP. Never invent one or borrow from another hour.
+                if not old or issue <= old["issued_at"] or "T1H" not in values:
+                    continue
+                values = {**values, "TMP": values["T1H"], "POP": old["pop"]}
+            try:
+                row = extract_required_hours({target: values}, [target])[0]
+            except (ValueError, KeyError, TypeError, OverflowError):
+                continue
+            if ultra:
+                # Avoid replacing valid humidity with an incomplete optional update.
+                if "humidity" not in row:
+                    continue
+                row.update(source="ultra", issued_at=issue, pop_issued_at=old["pop_issued_at"])
+            elif old and issue < old["issued_at"]:
+                if issue <= old["pop_issued_at"]:
+                    continue
+                row = {**old, "pop": row["pop"], "pop_issued_at": issue}
+            else:
+                row.update(source="short", issued_at=issue, pop_issued_at=issue)
+            slots[clock] = row
+            accepted.add((key, clock))
+    return accepted
+
+
+def collect_weather(now, keys, preferred):
+    saved = read_saved_dates(OUTPUT_FILE, keys, "rows")
+    hours = {key: cached_hours(saved.get(key, {})) for key in keys}
+    times = [f"{h:02d}:00" for h in range(4, 9)]
+    refreshed = set()
+    stopped = False
+    latest, previous = WeatherFetcher.base_candidates(now)
+    for issued in (latest, previous):
+        try:
+            items = WeatherFetcher.fetch_forecast(GRID_X, GRID_Y, issued)
+            accepted = merge_hours(hours, items, issued)
+            refreshed.update(accepted)
+            print(f"KMA short {stamp(issued)}: {len(accepted)} slots")
+        except KmaStop as exc:
+            print(f"::warning::KMA stopped ({exc})")
+            stopped = True
+            break
+        except FETCH_ERRORS as exc:
+            print(f"::warning::KMA short {stamp(issued)}: {type(exc).__name__}")
+            continue
+        # Avoid another call if the previous issue cannot improve any relevant slot.
+        relevant = keys if now.hour < 7 else [preferred]
+        if all(hours[k].get(t, {}).get("pop_issued_at", "") >= stamp(previous)
+               for k in relevant for t in times):
+            break
+
+    if 2 <= now.hour < 7 and not stopped and hours[keys[0]]:
+        issued = ultra_issue(now)
+        try:
+            items = WeatherFetcher.fetch_forecast(GRID_X, GRID_Y, issued, ultra=True)
+            accepted = merge_hours({keys[0]: hours[keys[0]]}, items, issued, ultra=True)
+            refreshed.update(accepted)
+            clocks = ", ".join(sorted(t for _, t in accepted))
+            print(f"KMA ultra {stamp(issued)}: {clocks or 'no newer complete slots'}")
+        except ULTRA_ERRORS as exc:
+            print(f"::warning::KMA ultra unavailable ({type(exc).__name__}); keeping complete rows")
+
+    days = {}
+    updated = datetime.now(timezone.utc).isoformat(timespec="seconds")
+    published = set()
+    for key, slots in hours.items():
+        if not all(t in slots for t in times):
+            print(f"::warning::KMA incomplete for {key}; not publishing partial day")
+            continue
+        rows = [slots[t] for t in times]
+        touched = {t for k, t in refreshed if k == key}
+        # A partial response identical to an old snapshot is not a new issue.
+        if touched and (len(touched) == len(times) or slots != cached_hours(saved.get(key, {}))):
+            published.add(key)
+            days[key] = dict(target_date=key, issued_at=max(r["issued_at"] for r in rows),
+                             updated_at=updated, rows=rows)
+        else:
+            days[key] = saved[key]
+    if not published:
+        print("::warning::No complete KMA day refreshed; retaining the last KMA file")
+        return False
+    save_date_bundle(OUTPUT_FILE, days, preferred)
+    print("KMA refreshed:", ", ".join(sorted(published)))
+    if preferred not in published:
+        if not any(k == preferred for k, _ in refreshed) or preferred not in days:
+            print(f"::warning::KMA active day {preferred} not refreshed")
+    else:
+        for row in days[preferred]["rows"]:
+            oldest = min(row["issued_at"], row["pop_issued_at"])
+            if now - datetime.fromisoformat(oldest) >= timedelta(hours=6):
+                print(f"::warning::KMA {preferred} {row['time']} oldest issue {oldest}")
+    return True
+
+
 def merge_service_day(old, new):
-    # A provider may omit hours that have just passed. Keep that provider's
-    # fuller same-date snapshot instead of mixing data from different days.
-    merged = {service["provider_code"]: service for service in old.get("services", [])}
-    for service in new["services"]:
+    # A service may omit earlier hours. Preserve them and replace newer hours individually.
+    services = {}
+    key = new["target_date"]
+    wanted = [f"{key[4:6]}/{key[6:]} {h:02d}:00" for h in range(4, 9)]
+    for service in old.get("services", []) + new["services"]:
         code = service["provider_code"]
-        if len(service["rows"]) >= len(merged.get(code, {}).get("rows", [])):
-            merged[code] = service
-    order = NaverCompareFetcher.PROVIDER_ORDER
-    return {**new, "services": sorted(merged.values(), key=lambda service: order.get(service["provider_code"], 99))}
+        if code not in NaverCompareFetcher.PROVIDER_ORDER:
+            continue
+        rows = {r["time"]: r for r in services.get(code, {}).get("rows", [])}
+        for row in service["rows"]:
+            clock = row["time"]
+            if clock in wanted and row.get("updated_at", "") >= rows.get(clock, {}).get("updated_at", ""):
+                rows[clock] = row
+        if rows:
+            services[code] = {**service, "rows": [rows[t] for t in wanted if t in rows],
+                              "updated_at": max(r.get("updated_at", "") for r in rows.values())}
+    return {**new, "services": [services[c] for c in NaverCompareFetcher.PROVIDER_ORDER if c in services]}
+
+
+def collect_comparisons(keys, preferred):
+    try:
+        comparisons = read_saved_dates(SERVICE_OUTPUT_FILE, keys, "services")
+        fresh = NaverCompareFetcher.fetch_hourly_dates(keys)
+        changed = []
+        for key, data in fresh.items():
+            if key in keys and data.get("target_date") == key and data["services"]:
+                merged = merge_service_day(comparisons.get(key, {}), data)
+                if merged["services"]:
+                    comparisons[key] = merged
+                    changed.append(key)
+        if not changed:
+            raise ValueError("comparison has no rows")
+        save_date_bundle(SERVICE_OUTPUT_FILE, comparisons, preferred)
+        print("Comparison saved:", ", ".join(changed))
+        return True
+    except FETCH_ERRORS as exc:
+        print(f"::warning::Comparison unavailable ({type(exc).__name__}); previous file left unchanged.")
+        return False
 
 
 def main():
     now = get_kst_now()
-    keys = [(now.date() + timedelta(days=offset)).strftime("%Y%m%d") for offset in (0, 1)]
+    keys = [(now.date() + timedelta(days=i)).strftime("%Y%m%d") for i in (0, 1)]
     preferred = keys[int(now.hour >= 7)]
-    forecasts = read_saved_dates(OUTPUT_FILE, keys, "rows")
-    remaining = set(keys)
-    refreshed = set()
-    for issued in WeatherFetcher.base_candidates(now):
-        try:
-            items = WeatherFetcher.fetch_forecast(GRID_X, GRID_Y, issued)
-        except KmaStop as exc:
-            print(f"::error::KMA stopped ({exc})")
-            break
-        except (requests.RequestException, ValueError, KeyError, TypeError, AttributeError) as exc:
-            # Request exception strings can contain the full URL, including the key.
-            print(f"KMA attempt {issued.isoformat(timespec='minutes')} failed: {type(exc).__name__}")
-            continue
-        for key in keys:
-            if key not in remaining:
-                continue
-            try:
-                rows = extract_required_hours(items, morning_times(key))
-            except (ValueError, KeyError, TypeError, AttributeError) as exc:
-                print(f"KMA {key} incomplete for {issued.isoformat(timespec='minutes')}: {type(exc).__name__}")
-                continue
-            remaining.remove(key)
-            issued_at = issued.isoformat(timespec="minutes")
-            if issued_at >= forecasts.get(key, {}).get("issued_at", ""):
-                forecasts[key] = {
-                    "target_date": key, "issued_at": issued_at,
-                    "updated_at": datetime.now(timezone.utc).isoformat(timespec="seconds"),
-                    "rows": rows,
-                }
-                refreshed.add(key)
-        if not remaining:
-            break
-    try:
-        issued = datetime.fromisoformat(forecasts[preferred]["issued_at"])
-        age = (now - issued).total_seconds() / 3600
-        if preferred not in refreshed or age >= 6:
-            print(f"::warning::KMA target {preferred} issue age={age:.1f}h "
-                  f"refreshed={preferred in refreshed}")
-    except (KeyError, TypeError, ValueError):
-        print(f"::warning::KMA target {preferred} has no usable issue time")
-    if not refreshed:
-        print("::error::KMA: no fresh complete forecast for either date; previous files left unchanged.")
-        return 1
-    save_date_bundle(OUTPUT_FILE, forecasts, preferred)
-    print(f"KMA saved forecast dates: {', '.join(sorted(forecasts))}; refreshed: {', '.join(sorted(refreshed))}")
-    if len(forecasts) < len(keys):
-        print(f"::warning::KMA complete forecast not available for {', '.join(key for key in keys if key not in forecasts)}")
-
-    try:
-        comparisons = read_saved_dates(SERVICE_OUTPUT_FILE, keys, "services")
-        fresh_comparisons = NaverCompareFetcher.fetch_hourly_dates(keys)
-        if not any(data["services"] for data in fresh_comparisons.values()):
-            raise ValueError("comparison has no rows for either date")
-        for key, data in fresh_comparisons.items():
-            if data["services"]:
-                comparisons[key] = merge_service_day(comparisons.get(key, {}), data)
-        save_date_bundle(SERVICE_OUTPUT_FILE, comparisons, preferred)
-        print(f"Comparison saved forecast dates: {', '.join(sorted(comparisons))}")
-    except (requests.RequestException, ValueError, KeyError, TypeError, AttributeError) as exc:
-        # This source is optional; a failure must not block publishing valid KMA data.
-        print(f"::warning::Comparison unavailable ({type(exc).__name__}); previous file left unchanged.")
+    weather_ok = collect_weather(now, keys, preferred)
+    comparison_ok = collect_comparisons(keys, preferred)
+    if not weather_ok:
+        return COMPARISON_ONLY if comparison_ok else 1
     return 0
 
 
