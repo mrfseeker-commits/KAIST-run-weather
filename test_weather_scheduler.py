@@ -248,3 +248,14 @@ class SchedulerTest(unittest.TestCase):
         self.assertEqual(bundle["rows"][1]["source"], "ultra")
         self.assertEqual(bundle["rows"][1]["pop_issued_at"][11:16], "02:00")
         self.assertEqual(bundle["issued_at"][11:16], "04:30")
+
+    def test_decimal_codes_and_numeric_hour(self):
+        ultra = select_hours(forecast("20261225"), "0600", ultra=True)
+        for row in ultra.json()["response"]["body"]["items"]["item"]:
+            row["fcstTime"] = int(row["fcstTime"])
+            if row["category"] in {"PTY", "SKY"}:
+                row["fcstValue"] += ".0"
+        self.assertEqual(self.simulate(forecast("20261225", "20261226"), ultra), 0)
+        self.assertEqual(json.loads(self.kma.read_text())["rows"][2]["pty"], 3)
+        with self.assertRaises(ValueError):
+            w.category_number("2.5")

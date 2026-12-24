@@ -1,5 +1,6 @@
 import json
 import random
+import re
 import time
 import requests
 import math
@@ -226,7 +227,7 @@ def parse_forecast_items(items):
         if not isinstance(item, dict) or not isinstance(item.get("category"), str):
             continue
         fcst_date = item.get('fcstDate', '')
-        fcst_time = item.get('fcstTime', '')
+        fcst_time = str(item.get('fcstTime', '')).zfill(4)
         category = item.get('category', '')
         value = item.get('fcstValue', '')
         
@@ -250,6 +251,14 @@ def morning_times(key):
     return [f"{key}{hour:02d}00" for hour in range(4, 9)]
 
 
+def category_number(value):
+    """KMA can serialize whole-number categories as decimal strings."""
+    number = float(value)
+    if not number.is_integer():
+        raise ValueError("fractional category")
+    return int(number)
+
+
 def extract_required_hours(items, target_times):
     forecast = items if isinstance(items, dict) else parse_forecast_items(items)
     sky_map = {"1": "Clear", "3": "Cloudy", "4": "Overcast"}
@@ -258,8 +267,8 @@ def extract_required_hours(items, target_times):
         fields = forecast.get(target, {})
         # Do not publish dummy temperatures, wind or precipitation.
         temp, wind = float(fields["TMP"]), float(fields["WSD"])
-        pop, pty = int(fields["POP"]), int(fields["PTY"])
-        sky = sky_map[fields["SKY"]]
+        pop, pty = category_number(fields["POP"]), category_number(fields["PTY"])
+        sky = sky_map[str(category_number(fields["SKY"]))]
         if not (math.isfinite(temp) and -60 <= temp <= 60 and math.isfinite(wind) and 0 <= wind <= 150
                 and 0 <= pop <= 100 and 0 <= pty <= 7):
             raise ValueError("invalid forecast row")
@@ -400,6 +409,24 @@ def merge_hours(hours, items, issued, *, ultra=False):
     return accepted
 
 
+def ultra_summary(items):
+    """Only bounded, allowlisted public forecast data. Never log the request or API key."""
+    wanted = {"T1H", "TMP", "PTY", "SKY", "WSD", "REH", "RN1", "LGT", "VEC", "UUU", "VVV"}
+    def numeric(x):
+        return str(x) if re.fullmatch(r"-?[0-9]{1,8}(?:[.][0-9]{1,4})?", str(x)) else "?"
+    groups = {}
+    for item in items:
+        if not isinstance(item, dict):
+            continue
+        key = tuple(numeric(item.get(k)) for k in ("baseDate", "baseTime", "nx", "ny", "fcstDate", "fcstTime"))
+        cat = str(item.get("category"))
+        if cat in wanted:
+            groups.setdefault(key, {})[cat] = numeric(item.get("fcstValue"))
+    print(f"KMA ultra: {len(items)} fields in {len(groups)} slots")
+    for key, values in sorted(groups.items())[:6]:
+        print("KMA ultra sample", *key, values)
+
+
 def collect_weather(now, keys, preferred):
     saved = read_saved_dates(OUTPUT_FILE, keys, "rows")
     hours = {key: cached_hours(saved.get(key, {})) for key in keys}
@@ -432,6 +459,8 @@ def collect_weather(now, keys, preferred):
             items = WeatherFetcher.fetch_forecast(GRID_X, GRID_Y, issued, ultra=True)
             accepted = merge_hours({keys[0]: hours[keys[0]]}, items, issued, ultra=True)
             refreshed.update(accepted)
+            if not accepted:
+                ultra_summary(items)
             clocks = ", ".join(sorted(t for _, t in accepted))
             print(f"KMA ultra {stamp(issued)}: {clocks or 'no newer complete slots'}")
         except ULTRA_ERRORS as exc:
