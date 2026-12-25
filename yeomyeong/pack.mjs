@@ -1,7 +1,7 @@
 // Only public, hash-pinned inference files enter this database. Enrollment and
 // the transfer code must never be stored here. The encrypted seed stays in the
 // setup file. Reading a setup file does not replace local data.
-import {unlockSeed} from './vault.mjs';
+import {unlockSeed} from './vault.mjs?v=ym9';
 
 const packFiles = Object.freeze([
   ['wasm',11210254,'71aef04959c5c1b6de461b6538e2058e306610034a85aad2742d0c7fd4533fe4'],

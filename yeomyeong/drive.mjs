@@ -1,4 +1,4 @@
-import {gallery} from './vault.mjs?v=ym8';
+import {readGallery,pack as packed,assertLive} from './vault.mjs?v=ym9';
 
 // Only the relay credential leaves the device. The independent 256-bit data
 // key is imported once and thereafter kept as a non-extractable CryptoKey.
@@ -40,10 +40,6 @@ export async function pair(text){
     return {auth:m[1],key};
   }catch{fail('storage')}finally{raw.fill(0)}
 }
-function packed(g){
-  const {version,model,members}=gallery(g);
-  return {version,model,members};
-}
 async function seal(key,context,record){
   const clear=encoder.encode(JSON.stringify(record));
   try{
@@ -75,7 +71,7 @@ async function decode(key,data){
   try{
     const binary=atob(body),bytes=new Uint8Array(binary.length);
     for(let i=0;i<binary.length;i++)bytes[i]=binary.charCodeAt(i);
-    return gallery(await open(key,remoteContext,bytes));
+    return await readGallery(await open(key,remoteContext,bytes));
   }catch{fail('data')}
 }
 async function request(link,requestBody){
@@ -112,6 +108,7 @@ export async function download(link,knownRev=''){
 export async function upload(link,expectedRev,g){
   if(!validRev(expectedRev))fail('error');
   if(!validKey(link?.key))fail('pair');
+  await assertLive(g);
   const data=encode(await seal(link.key,remoteContext,packed(g)));
   const {rev}=await request(link,{action:'write',expected:expectedRev,data});
   if(!rev||rev===expectedRev)fail('error');
@@ -137,22 +134,28 @@ function database(){
     };
   });
 }
-async function local(action,next,expected){
+async function local(action,next,expected,checkpoint){
   let db;
   try{
     db=await database();
     return await new Promise((resolve,reject)=>{
-      const tx=db.transaction(table,action==='load'?'readonly':'readwrite');
-      const store=tx.objectStore(table),read=store.get(slot);
+      const tx=db.transaction(table,(action==='load'||action==='lookup')?'readonly':'readwrite');
+      const store=tx.objectStore(table),read=store.get(action==='lookup'?next:slot);
       let changed=false;
       tx.oncomplete=()=>resolve(read.result);
       tx.onabort=()=>reject(changed?'changed':'storage');
       read.onsuccess=()=>{
-        if(action==='load')return;
+        if(action==='load'||action==='lookup')return;
         if(expected!==undefined&&(read.result?.rev??null)!==expected){
           changed=true;tx.abort();return;
         }
-        try{if(action==='clear')store.delete(slot);else store.put(next,slot)}
+        try{
+            if(action==='wipe')store.clear();
+            else if(action==='clear'){
+              if(checkpoint)store.put(checkpoint.value,checkpoint.slot);
+              store.delete(slot);
+            }else store.put(next,slot);
+          }
         catch{tx.abort()}
       };
     });
@@ -165,7 +168,7 @@ export async function loadLink(){
     if(!validKey(record.localKey)||!validKey(record.key)||typeof record.rev!=='string')fail('storage');
     const {auth,base}=await open(record.localKey,localContext,record.cipher);
     if(!hex64(auth))fail('storage');
-    const result={auth,key:record.key,base:base===null?null:gallery(base)};
+    const result={auth,key:record.key,base:base===null?null:await readGallery(base)};
     revision=record.rev;
     return result;
   }catch{fail('storage')}
@@ -183,9 +186,36 @@ export async function saveLink({auth,key,base=null}){
   await local('save',next,expected??null);
   revision=next.rev;
 }
-export async function clearLink(){
-  await local('clear',null,revision);
+// A detached checkpoint is sealed with the key from the pairing file.
+// Unlink deletes BOTH keys and the credential in the same transaction.
+// Only the same pairing can reopen this history after a restart.
+async function historySlot(auth){
+  const b=await crypto.subtle.digest('SHA-256',encoder.encode('ym-history-v2:'+auth));
+  return 'history:'+Array.from(new Uint8Array(b),n=>n.toString(16).padStart(2,'0')).join('');
+}
+export async function reconnect(candidate){
+  const slot=await historySlot(candidate.auth);
+  const record=await local('lookup',slot);
+  if(!record)return {...candidate,base:null,reconnecting:false};
+  try{
+    const data=await open(candidate.key,encoder.encode(slot),record.cipher);
+    const base=await readGallery(data.roster);
+    if(data.legacy)Object.defineProperty(base,'migrated',{value:true});
+    return {...candidate,base,reconnecting:true};
+  }catch{fail('storage')}
+}
+export async function clearLink(link){
+  let checkpoint;
+  if(link?.base){
+    const slot=await historySlot(link.auth);
+    const cipher=await seal(link.key,encoder.encode(slot),{roster:packed(link.base),legacy:!!link.base.migrated});
+    checkpoint={slot,value:{cipher}};
+  }
+  await local('clear',null,revision,checkpoint);
   revision=null;
+}
+export async function wipeHistory(){
+  await local('wipe',null,revision);revision=null;
 }
 export async function assertLinkCurrent(){
   if(((await local('load'))?.rev??null)!==revision)fail('changed');
