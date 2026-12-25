@@ -86,6 +86,10 @@ textarea::placeholder,input::placeholder{color:#778781;font-weight:400;font-size
 #postHeading{display:block;line-height:1.5;font-size:17px;overflow-wrap:anywhere}
 #postWeather{color:#45615a;font-size:14px;margin-top:4px}
 #reviewMemo small{color:var(--muted);font-weight:500;font-size:13px}
+#reviewMemo .between{flex-wrap:wrap}
+#reviewMemo .row{margin-left:auto;gap:5px}
+#reviewMemo #omitTip{min-width:42px}
+#story{margin-top:8px;font-weight:500}
 #memoOut:not(:empty){margin-top:14px;white-space:pre-wrap;overflow-wrap:anywhere}
 #cafeBox{border:1px solid #bfd9c9}
 .boardLink,.cafeLink{font-weight:750;color:var(--green);font-size:14px;text-decoration:none;padding:8px 0}

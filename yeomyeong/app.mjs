@@ -93,7 +93,7 @@ function render(){
   });
   extras.forEach((a,i)=>$('extras').append(btn(a+'  ×',()=>editExtra(i))));
   $('count').textContent=n+'명';$('total').querySelector('b').textContent=String(n);
-  $('reset').disabled=!(selected||n||manual.value||$('story').value)||busy;
+  $('reset').disabled=!(selected||n||manual.value||storyMode!=='auto')||busy;
   for(const id of ['pick','manage','add','setup','manual'])$(id).disabled=busy||loading;
   $('warn').textContent=missing?'미확인 '+missing+'명은 복사에서 빠집니다. 게시하려면 이름을 입력하거나 오늘 제외를 선택하세요.':faces.length?'이름과 촬영자 참석 여부를 확인하세요.':'';
   renderPost();
@@ -162,10 +162,10 @@ function edit(i){
     group(btn('이름 지우기',()=>set(''),'light'),btn('오늘 제외',()=>{f.name='';f.skip=true;sheet.close();render()},'danger')));
 }
 function clearToday(){
-  $('story').value='';
+  storyMode='auto';applyStoryDefault();
   faces=[];extras=[];manual.value='';selected=false;image.width=1;image.height=1;$('thumb').width=1;$('thumb').height=1;$('status').textContent='';render();
 }
-$('reset').onclick=()=>confirmChange('오늘 명단 초기화','현재 사진과 작성 중인 명단, 후기 내용을 지웁니다. 등록한 회원 정보는 유지됩니다.',()=>{clearToday();sheet.close()},'초기화');
+$('reset').onclick=()=>confirmChange('오늘 명단 초기화','사진과 명단을 지우고 후기를 기본 문구로 되돌립니다. 등록한 회원 정보는 유지됩니다.',()=>{clearToday();sheet.close()},'초기화');
 async function copyPart(part){
   const post=currentPost(),value=post[part];
   if(!value||copying)return;
@@ -520,8 +520,162 @@ const training=$('training'),temp=$('temp'),sky=$('sky'),hour=$('hour');
 let tempSource='manual',skySource='manual';
 let postDay=koreaDate(),snapshot={day:postDay,training:null,degrees:{},skies:{}},requestID=0,lastLoad=0;
 let editedTitle=false,fetching=false,savedTitle=false,savedWeather=false;
+// Original one-liners. Only the current title and Korean calendar date select a suggestion.
+const runningTips={
+  long:[
+    '긴 거리를 달릴 땐 첫 5km를 조금 아쉽다 싶을 만큼 여유 있게 출발해요.',
+    '장거리 훈련 전에는 코스에서 물을 마실 곳부터 짚어 봐요.',
+    '반환점을 돌 때 어깨에 힘이 들어가 있진 않은지 살펴봐요.',
+    '긴 코스는 다리 하나, 굽이 하나씩 나눠서 달려 봐요.',
+    '장거리 훈련에선 마지막까지 대화를 나눌 여유를 남겨 봐요.',
+    '오늘 어느 지점부터 다리가 무거워졌는지 훈련 일지에 적어 봐요.',
+    '장거리 훈련은 대회 날 쓸 보급 방법을 미리 맞춰 볼 기회예요.',
+    '첫 구간과 마지막 구간의 페이스를 나란히 놓고 살펴봐요.'
+  ],
+  hill:[
+    '오르막에선 보폭을 조금 줄이고 발걸음은 가볍게 이어 가요.',
+    '언덕에 들어서면 시계 대신 호흡에 맞춰 강도를 조절해요.',
+    '오르막에서도 손에 힘을 풀고 팔을 앞뒤로 가볍게 흔들어 봐요.',
+    '언덕을 오를 땐 발끝에서 시선을 조금 들어 앞길을 바라봐요.',
+    '경사가 가팔라질수록 한 걸음을 조금 더 짧게 디뎌 봐요.',
+    '언덕을 넘은 뒤엔 서서히 평지의 리듬을 되찾아 봐요.',
+    '언덕 반복주는 첫 번째와 마지막 오르막의 자세를 비교해 봐요.',
+    '내리막에서도 발을 몸 앞에 멀리 뻗지 않고 가볍게 디뎌 봐요.'
+  ],
+  repeats:[
+    '인터벌은 마지막 한 세트까지 지킬 수 있는 속도로 시작해요.',
+    '회복 구간마다 어깨를 툭 내리고 호흡을 가다듬어 봐요.',
+    '첫 세트와 마지막 세트의 기록 차이를 확인해 봐요.',
+    '빠르게 달릴 때도 주먹은 가볍게, 팔은 자연스럽게 흔들어요.',
+    '반복주를 기록할 땐 세트 사이에 얼마나 쉬었는지도 적어 둬요.',
+    '첫 바퀴를 마치면 목표 랩 타임과 한 번 비교해 봐요.',
+    '속도를 올릴 땐 보폭을 억지로 늘리지 말고 발걸음에 리듬을 실어 봐요.',
+    '다음 세트를 시작하기 전에 턱과 어깨에 힘을 풀어 봐요.'
+  ],
+  pace:[
+    '첫 1km를 지나면 목표 페이스와 실제 페이스를 비교해 봐요.',
+    '페이스를 맞출 땐 순간 속도보다 한 구간의 평균을 살펴봐요.',
+    '같은 속도에서 초반과 후반의 호흡이 어땠는지 떠올려 봐요.',
+    '바람을 마주한 구간에선 호흡을 기준으로 힘을 조절해요.',
+    '첫 구간은 여유 있게, 중간 구간은 일정한 리듬으로 달려 봐요.',
+    '목표 페이스가 몸에 익었는지 시계를 보기 전에 먼저 짐작해 봐요.',
+    '페이스가 흐트러지면 한 번에 만회하려 하지 말고 서서히 맞춰요.',
+    '오늘 가장 편하게 리듬을 탔던 구간의 페이스를 기억해 둬요.'
+  ],
+  easy:[
+    '가벼운 조깅은 옆 사람과 한 문장씩 편하게 주고받을 속도로 즐겨요.',
+    '조깅을 시작할 때는 가장 느긋한 발걸음으로 몸을 깨워 봐요.',
+    '회복주를 마칠 때는 조금 더 뛸 수 있는 여유를 남겨 봐요.',
+    '오늘은 발소리에 귀를 기울이며 가볍게 달려 봐요.',
+    '편한 조깅 중에 가끔 손을 펴서 어깨까지 힘을 빼 봐요.',
+    '가볍게 뛰는 날엔 잠시 시계 화면을 끄고 내 호흡을 들어 봐요.',
+    '조깅을 마친 뒤에는 출발할 때와 지금의 몸 상태를 비교해 봐요.',
+    '나란히 달릴 땐 서로의 숨소리를 들으며 편한 속도를 찾아봐요.'
+  ],
+  general:[
+    '달리고 나서 오늘 가장 편했던 순간을 한 줄로 남겨 봐요.',
+    '첫 걸음은 가볍게, 몸이 풀리는 만큼 천천히 속도를 올려요.',
+    '달리는 동안 가끔 손을 펴고 어깨에 힘을 빼 봐요.',
+    '오늘의 기록 옆에 몸으로 느낀 힘든 정도도 적어 봐요.',
+    '달리기 전 오늘 집중할 한 가지를 정해 봐요.',
+    '같은 코스를 달려도 바람과 기온이 어땠는지 함께 적어 둬요.',
+    '달리기를 마친 뒤엔 잠시 걸으며 호흡을 가다듬어 봐요.',
+    '다음 아침의 출발을 위해 오늘 밤에 운동화를 꺼내 둬요.'
+  ]
+};
+const encouragement=[
+  '꾸준함은 내일 다시 운동화 끈을 묶을 여유에서 시작됩니다.',
+  '작은 약속을 지킨 아침이 쌓여 나를 믿는 힘이 됩니다.',
+  '한 걸음의 크기보다 그 걸음이 향하는 곳이 중요합니다.',
+  '기록이 멈춘 날에도 달려온 거리는 쌓입니다.',
+  '멀리 가는 사람도 오늘은 한 걸음으로 시작했습니다.',
+  '함께 달리는 힘은 누군가 내 보폭에 맞춰 주는 순간에 느껴집니다.',
+  '어제의 결심을 오늘의 발자국으로 남겼습니다.',
+  '쉬어 가는 하루도 오래 달리는 계획의 일부입니다.',
+  '가장 멀리 온 날은 처음 운동화를 신고 문을 나선 날일지도 모릅니다.',
+  '혼자라면 길었을 길도 함께 뛰면 이야기가 됩니다.',
+  '달리다 만난 오르막도 돌아보면 내가 넘어온 길입니다.',
+  '한 사람의 “같이 가요”가 누군가의 다음 출발을 만듭니다.',
+  '오늘의 한 바퀴가 내일의 출발선을 조금 더 가깝게 만듭니다.',
+  '각자의 속도로 달려도 서로를 응원하는 마음은 나란히 갑니다.',
+  '좋은 훈련의 끝에는 다시 달리고 싶은 마음이 남습니다.',
+  '결승선의 기쁨은 아무도 보지 않던 아침부터 자라납니다.'
+];
+const everyday=[
+  '오늘 아침 함께 나눈 웃음이 저녁까지 이어지길 바랍니다.',
+  '바쁜 하루에도 아침에 올려다본 하늘을 한 번쯤 떠올려 봐요.',
+  '운동화 끈을 풀고 나면 이제 가벼운 마음으로 하루를 시작해요.',
+  '오늘 만나는 사람에게 우리가 나눈 아침 인사를 먼저 건네 봐요.',
+  '출근길에도 오늘 달릴 때처럼 어깨에 힘을 툭 풀어 봐요.',
+  '하루가 숨 가쁘게 흘러갈 때도 잠깐, 내 호흡을 찾는 시간을 가져요.',
+  '함께 뛴 덕분에 즐거웠다고 오늘 한 사람에게 꼭 전해 봐요.',
+  '아침에 나를 위해 낸 시간만큼 오늘 하루 마음에도 여유가 있길 바랍니다.',
+  '오늘 하루도 첫 오르막을 만나면 보폭을 조금 줄여 봐요.',
+  '아침 공기의 상쾌함이 오늘 하는 일마다 살짝 묻어나길 바랍니다.',
+  '해야 할 일이 많을수록 첫 한 걸음처럼 작은 일부터 시작해 봐요.',
+  '오늘은 커피 한 모금 마실 때만큼은 시계를 잠시 잊어 봐요.',
+  '나란히 달리던 마음으로 곁에 있는 사람의 이야기에 귀 기울여 봐요.',
+  '오늘의 작은 즐거움 하나를 저녁에 떠올릴 수 있도록 마음에 담아 봐요.',
+  '여명과 함께 연 아침, 남은 하루도 기분 좋은 리듬으로 보내세요.',
+  '오늘도 각자의 자리에서 자기 페이스를 지키는 하루가 되길 바랍니다.'
+];
+function workoutTips(title){
+  const t=title.normalize('NFKC').replace(/[\s,]/g,'').toLowerCase();
+  if(/업힐|언덕|오르막|힐리핏|hill/.test(t))return runningTips.hill;
+  if(/인터벌|반복주|레피티션|파틀렉|변속주|interval|(?:km|m|미터|키로|분)[x×*](?:[2-9]|\d{2,})(?!\d)/.test(t))return runningTips.repeats;
+  if(/lsd|장거리|롱런|longrun/.test(t))return runningTips.long;
+  if(/지속주|페이스|빌드업|템포|기록측정|타임트라이얼|tt|(?:km|m|미터)[x×*]1(?!\d)/.test(t))return runningTips.pace;
+  if(/조깅|회복|이지런|가볍게|jog|easy/.test(t))return runningTips.easy;
+  return runningTips.general;
+}
+function tipChoices(iso,title){
+  const day=Date.parse(iso+'T00:00:00Z')/86400000;
+  const groups=[workoutTips(title),encouragement,everyday];
+  const choices=[],start=Math.floor(day/groups.length);
+  for(let round=0;round<Math.max(...groups.map(g=>g.length));round++){
+    for(let step=0;step<groups.length;step++){
+      const group=groups[(day+step)%groups.length];
+      if(round<group.length)choices.push(group[(start+round)%group.length]);
+    }
+  }
+  return choices;
+}
+const story=$('story');
+let storyMode=story.value?'written':'auto';
+function storyControls(){
+  $('omitTip').hidden=storyMode==='written'||!story.value;
+  $('nextTip').textContent=!story.value.trim()?'문구 넣기':storyMode==='written'?'문구 보기':'다른 문구';
+}
+function applyStoryDefault(){
+  if(storyMode==='auto')story.value=tipChoices(postDay,training.value)[0];
+  storyControls();
+}
+function storyChanged(mode){
+  storyMode=mode;storyControls();$('reset').disabled=false;renderPost();
+}
+story.oninput=()=>storyChanged('written');
+$('omitTip').onclick=()=>{story.value='';storyChanged('written')};
+$('nextTip').onclick=()=>{
+  const choices=tipChoices(postDay,training.value);
+  if(storyMode==='written'&&story.value.trim()){
+    // Let the author preview a line before appending it. Never replace their text.
+    const options=choices.filter(text=>!story.value.includes(text));
+    if(!options.length)return notice('추천 문구가 모두 후기에 들어 있습니다.');
+    let index=0;
+    const suggestion=paragraph(options[0],'info');
+    view('러닝 문구',suggestion,btn('다른 문구',()=>{
+      index=(index+1)%options.length;suggestion.textContent=options[index];
+    },'light'),action('후기 끝에 추가',()=>{
+      const text=story.value+(story.value.endsWith('\n')?'':'\n')+options[index];
+      if(text.length>story.maxLength)throw Error('후기는 4,000자까지 작성할 수 있습니다.');
+      story.value=text;storyChanged('written');sheet.close();
+    }));
+    return;
+  }
+  story.value=choices[(choices.indexOf(story.value)+1)%choices.length];
+  storyChanged('picked');
+};
 function currentPost(){return composeReview(training.value,temp.value,tempSource,names(),$('fmt').value,sky.value,skySource,$('story').value)}
-$('story').oninput=()=>{$('reset').disabled=false;renderPost()};
 function renderPost(){
   const p=currentPost();
   $('postHeading').textContent=p.title;$('postWeather').textContent=p.weather;
@@ -557,6 +711,7 @@ function applySchedule(){
     training.value=snapshot.training?.title||'';
     sizeTitle();
   }
+  applyStoryDefault();
   const ref=$('trainingImage'),src=snapshot.training?.image;
   ref.hidden=!src;
   if(src&&/^assets\/training\/current\/[a-z]+\.webp$/.test(src)){
@@ -589,6 +744,7 @@ async function publicFeed(path){
 }
 async function refreshDefaults(reset=false){
   const id=++requestID,iso=koreaDate();lastLoad=Date.now();fetching=true;
+  if(iso!==postDay&&!story.value.trim())storyMode='auto';
   if(reset||iso!==postDay){editedTitle=false;hour.value='06:00'}
   postDay=iso;snapshot=persistentDefaults();savedTitle=!!snapshot.training?.title;savedWeather=!!(Object.keys(snapshot.degrees).length||Object.keys(snapshot.skies||{}).length);
   applySchedule();applyForecast();updateInfo();
@@ -614,7 +770,7 @@ async function refreshDefaults(reset=false){
   try{localStorage.setItem(publicDayKey,JSON.stringify(snapshot))}catch{}
   updateInfo();
 }
-training.oninput=()=>{editedTitle=true;sizeTitle();updateInfo()};
+training.oninput=()=>{editedTitle=true;sizeTitle();applyStoryDefault();updateInfo()};
 temp.oninput=()=>{tempSource=hour.value='manual';updateInfo()};
 sky.onchange=()=>{skySource=hour.value='manual';updateInfo()};
 hour.onchange=()=>{
@@ -632,7 +788,7 @@ $('refreshDraft').onclick=()=>{
 function checkDay(force=false){
   if(document.hidden)return;
   if(postDay!==koreaDate()){
-    if(selected||names().length||editedTitle||manual.value.trim()||$('story').value.trim()||hour.value==='manual'||busy)updateInfo();
+    if(selected||names().length||editedTitle||manual.value.trim()||(storyMode!=='auto'&&story.value.trim())||hour.value==='manual'||busy)updateInfo();
     else refreshDefaults(true);
   }else if(!fetching&&(force||Date.now()-lastLoad>600000)&&!editedTitle&&hour.value!=='manual'&&!selected&&!names().length)refreshDefaults();
 }

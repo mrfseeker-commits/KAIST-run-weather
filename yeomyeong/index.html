@@ -11,7 +11,7 @@
 <link rel="manifest" href="app.webmanifest">
 <link rel="icon" href="icon192.png?v=ym3" type="image/png" sizes="192x192">
 <link rel="apple-touch-icon" href="icon192.png?v=ym3" sizes="192x192">
-<link rel="stylesheet" href="app.css?v=ym8">
+<link rel="stylesheet" href="app.css?v=ym9">
 </head>
 <body>
 <svg class="defs" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
@@ -56,8 +56,11 @@
 <div id="extras" class="chips"></div>
 </div>
 <section class="block" id="reviewMemo">
+<div class="between">
 <h2><label for="story">훈련 후기 <small>(선택)</small></label></h2>
-<textarea id="story" rows="3" maxlength="4000" autocomplete="off" placeholder="오늘의 코스, 페이스, 함께 나눈 이야기 등을 적어 주세요."></textarea>
+<div class="row"><button id="omitTip" class="small text" aria-label="추천 문구 빼기" hidden>빼기</button><button id="nextTip" class="small">다른 문구</button></div>
+</div>
+<textarea id="story" rows="3" maxlength="4000" autocomplete="off" placeholder="오늘의 느낌을 적거나 러닝 문구를 넣어 보세요."></textarea>
 </section>
 <div class="block" id="preview">
 <div class="between"><h2>후기 미리보기</h2><select id="fmt" aria-label="명단 형식"><option value="five">5명씩 줄바꿈</option><option value="plain">이름만 한 줄</option><option value="comma">쉼표 구분</option><option value="count">인원수 포함</option></select></div>
@@ -92,5 +95,5 @@
 <footer><div><div id="total">총 <b>0</b>명</div><button id="copy" class="primary" disabled><svg><use href="#copyIcon"/></svg>후기 전체 복사</button></div></footer>
 <dialog id="sheet" aria-labelledby="title"><div class="between"><h2 id="title"></h2><button id="close" aria-label="닫기" class="light small">닫기</button></div><div id="panel"></div></dialog>
 <div id="toast" role="status" hidden></div>
-<script type="module" src="./app.mjs?v=ym8"></script>
+<script type="module" src="./app.mjs?v=ym9"></script>
 </body></html>
