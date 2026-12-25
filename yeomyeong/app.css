@@ -41,6 +41,31 @@ h2 span{color:var(--green);font-weight:750;margin-left:3px}
 .pin.unsure{background:var(--orange)}
 #status:empty,#warn:empty,#quick:empty,#extras:empty,#faces:empty{display:none}
 #status{font-size:14px;margin:12px 4px 0;font-weight:650}
+#supplementary{padding:12px 14px}
+#extraCount{font-size:14px;color:var(--muted);font-weight:650}
+#extraHelp,#extraStatus{font-size:13px;margin-top:7px}
+#extraStatus:empty,#extraPreview:empty{display:none}
+#extraList>div{display:flex;align-items:center;gap:5px;border-top:1px solid var(--line);padding-top:9px;margin-top:9px}
+#extraList span{font-size:14px;color:var(--muted);font-weight:700;min-width:13px}
+#extraList img,#extraPreview img{display:block;object-fit:contain;height:58px;min-width:0;width:100%;border-radius:8px;background:var(--paper)}
+#extraList img{margin-right:auto;width:min(34%,110px)}
+#extraList button{min-width:40px;min-height:42px;padding:6px;font-size:19px;border-radius:10px}
+#extraList button.danger{font-size:14px;padding:6px 9px}
+#extraPreview{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin:-4px 0 12px}
+#extraPreview img{background:#e5ebe5}
+#backgroundEdit{width:100%;margin-top:11px;justify-content:space-between;color:var(--green)}
+#backgroundEdit span{font-size:20px;line-height:1}
+#panel .sceneTop{display:flex;gap:12px;align-items:center}
+#panel .sceneTop canvas{width:31%;max-height:90px;object-fit:contain;flex:none;background:var(--paper);border-radius:9px}
+#panel .sceneTop p,#panel .sceneInfo{font-size:13px}
+#panel .sceneText{margin:0;min-height:74px;font-weight:500}
+#panel .promptDetails{padding:2px 0}
+#panel .promptDetails textarea{font-size:14px;font-weight:500;line-height:1.55}
+#panel .sceneStatus:empty{display:none}
+#panel .sceneStatus{font-size:14px;color:var(--green);background:var(--paper);padding:8px 10px;border-radius:9px}
+#panel .sceneButtons button{font-size:14px}
+#panel .sceneAdd{margin-top:2px}
+.confirmImage{flex-shrink:0}
 #setupBar,.block{margin-top:14px;border:1px solid var(--line);padding:15px 17px 17px;border-radius:19px;background:white}
 #setupBar{background:#e4f1e9;border-color:#d9e9df;font-size:15px;gap:4px}
 #setupBar button{background:white}

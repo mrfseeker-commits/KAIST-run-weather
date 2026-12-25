@@ -11,7 +11,7 @@
 <link rel="manifest" href="app.webmanifest">
 <link rel="icon" href="icon192.png?v=ym3" type="image/png" sizes="192x192">
 <link rel="apple-touch-icon" href="icon192.png?v=ym3" sizes="192x192">
-<link rel="stylesheet" href="app.css?v=ym9">
+<link rel="stylesheet" href="app.css?v=ym10">
 </head>
 <body>
 <svg class="defs" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
@@ -43,9 +43,20 @@
 <img id="trainingImage" alt="해당 날짜의 훈련 일정" hidden>
 </section>
 <div id="photo" hidden><canvas id="frame"></canvas><div id="marks"></div></div>
-<button id="pick" class="primary"><svg><use href="#album"/></svg>앨범에서 사진 선택</button>
+<button id="pick" class="primary"><svg><use href="#album"/></svg><span id="pickLabel">앨범에서 사진 선택</span></button>
 <input type="file" accept="image/jpeg,image/png,image/webp,image/heic,image/heif,image/avif" id="library" hidden>
 <div id="status" role="status"></div>
+<section class="block" id="supplementary" aria-label="보조 사진" hidden>
+<div class="between">
+<button id="addPhotos" class="small" aria-describedby="extraHelp"><svg aria-hidden="true"><use href="#album"/></svg>보조 사진 추가</button>
+<span id="extraCount">0 / 4장</span>
+</div>
+<input id="extraLibrary" aria-label="보조 사진 선택" type="file" multiple accept="image/jpeg,image/png,image/webp,image/heic,image/heif,image/avif" hidden>
+<p id="extraHelp">첫 사진만 얼굴 인식에 사용해요. 보조 사진은 그 뒤에 첨부됩니다.</p>
+<div id="extraList"></div>
+<p id="extraStatus" role="status"></p>
+<button id="backgroundEdit" class="light small">ChatGPT 배경 편집 준비 <span aria-hidden="true">›</span></button>
+</section>
 <div id="setupBar" hidden><div><strong>얼굴 인식 시작하기</strong><p>처음 한 번만 등록 파일과 코드를 열어 주세요.</p></div><button id="setup" class="small">설정</button></div>
 <div id="board" class="block">
 <div class="between"><h2>참가자 <span id="count">0명</span></h2><button id="reset" class="text small">명단 초기화</button></div>
@@ -68,6 +79,7 @@
 <strong id="postHeading"></strong>
 <div id="postWeather"></div>
 <div class="photoSlot"><canvas id="thumb" width="1" height="1" hidden></canvas><span id="photoNote">앨범에서 사진을 고르면 게시할 때 함께 첨부됩니다.</span></div>
+<div id="extraPreview" role="group" aria-label="보조 사진 미리보기"></div>
 <div id="postCount"></div>
 <div id="out"></div>
 <div id="memoOut"></div>
@@ -81,9 +93,9 @@
 <div class="between" id="whoBox" hidden><strong id="who"></strong><button id="disconnect" class="small light">로그아웃</button></div>
 <button id="connectCafe" class="loginBtn" aria-label="네이버 로그인">네이버 로그인</button>
 <button id="reviewCafe" class="primary" hidden>게시 전 최종 확인</button>
-<p id="cafeInfo" role="status">본인 계정으로 로그인한 뒤 사진과 글을 확인하세요. 로그인만으로 게시되지 않습니다.</p>
+<p id="cafeInfo" role="status">본인 계정으로 로그인한 뒤 선택한 사진과 글을 확인하세요. 로그인만으로 게시되지 않습니다.</p>
 </section>
-<div class="privacy"><svg><use href="#lock"/></svg><span>얼굴은 이 기기에서 분석합니다. 개인 동기화를 켜면 회원 이름과 얼굴 특징값을 암호화해 비공개 Drive에 저장합니다. 사진과 후기는 게시를 확정할 때만 전용 중계를 거쳐 네이버로 전송됩니다.</span></div>
+<div class="privacy"><svg><use href="#lock"/></svg><span>얼굴은 이 기기에서 분석합니다. 개인 동기화를 켜면 회원 이름과 얼굴 특징값을 암호화해 비공개 Drive에 저장합니다. 카페 게시를 확정하면 선택한 사진과 후기를 네이버로 보냅니다. 배경 편집용 사진은 직접 공유할 때만 선택한 앱에 전달됩니다.</span></div>
 <details><summary>신입 등록과 운영진 공유 방법</summary>
 <p>처음 참여한 분은 명단에 이름만 입력하세요. 다음에도 검색하려면 회원 관리에서 이름을 저장하세요.</p>
 <p>얼굴 인식에 동의한 회원은 사진 속 번호를 누르고 이름을 확인한 뒤 ‘얼굴 등록’을 선택하세요. 다른 날의 선명한 사진을 3~5장 정도 모아 보세요. 한 장씩 확인한 자료만 반영됩니다.</p>
@@ -95,5 +107,5 @@
 <footer><div><div id="total">총 <b>0</b>명</div><button id="copy" class="primary" disabled><svg><use href="#copyIcon"/></svg>후기 전체 복사</button></div></footer>
 <dialog id="sheet" aria-labelledby="title"><div class="between"><h2 id="title"></h2><button id="close" aria-label="닫기" class="light small">닫기</button></div><div id="panel"></div></dialog>
 <div id="toast" role="status" hidden></div>
-<script type="module" src="./app.mjs?v=ym9"></script>
+<script type="module" src="./app.mjs?v=ym10"></script>
 </body></html>

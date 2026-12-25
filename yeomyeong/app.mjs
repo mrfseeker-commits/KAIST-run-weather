@@ -5,8 +5,10 @@ import {loginCafe,callCafe} from './cafe-auth.mjs';
 import * as Drive from './drive.mjs';
 import {reconcile} from './sync.mjs';
 import {sameGallery} from './merge.mjs';
+import {createAlbum} from './album.mjs';
 const $=id=>document.getElementById(id), sheet=$('sheet'), panel=$('panel'), image=$('frame'), manual=$('manual');
 let gallery=V.createGallery(),ready=false,faces=[],extras=[],busy=false,engine,timeout,copying=false,selected=false,loading=true;
+const album=createAlbum({onChange:render,notice});
 const neat=n=>String(n).normalize('NFC').trim().replace(/\s+/gu,' ');
 const key=n=>neat(n).replace(/\s/g,'').toLowerCase();
 const nameOf=n=>gallery.choices.find(a=>key(a)===key(n))||neat(n);
@@ -75,6 +77,10 @@ function portrait(f){
 }
 function render(){
   badge();
+  album.render({selected,blocked:busy||loading});
+  $('pickLabel').textContent=selected?'인식 사진 바꾸기':'앨범에서 사진 선택';
+  $('reviewCafe').disabled=busy||loading||album.pending;
+  $('backgroundEdit').disabled=busy||loading||!selected||album.pending;
   const list=names(), n=list.length, missing=faces.filter(f=>!f.name&&!f.skip).length;
   $('faces').replaceChildren();$('marks').replaceChildren();$('extras').replaceChildren();
   $('photo').hidden=!selected;$('hero').hidden=selected;
@@ -95,6 +101,7 @@ function render(){
   $('count').textContent=n+'명';$('total').querySelector('b').textContent=String(n);
   $('reset').disabled=!(selected||n||manual.value||storyMode!=='auto')||busy;
   for(const id of ['pick','manage','add','setup','manual'])$(id).disabled=busy||loading;
+  if(album.pending)$('pick').disabled=true;
   $('warn').textContent=missing?'미확인 '+missing+'명은 복사에서 빠집니다. 게시하려면 이름을 입력하거나 오늘 제외를 선택하세요.':faces.length?'이름과 촬영자 참석 여부를 확인하세요.':'';
   renderPost();
   if(!busy&&ready&&selected&&faces.length)$('status').textContent='얼굴 '+faces.length+'명 · 이름 입력 '+faces.filter(x=>x.name).length+'명'+(missing?' · 확인 필요 '+missing+'명':'');
@@ -163,7 +170,8 @@ function edit(i){
 }
 function clearToday(){
   storyMode='auto';applyStoryDefault();
-  faces=[];extras=[];manual.value='';selected=false;image.width=1;image.height=1;$('thumb').width=1;$('thumb').height=1;$('status').textContent='';render();
+  faces=[];extras=[];manual.value='';selected=false;image.width=1;image.height=1;$('thumb').width=1;$('thumb').height=1;$('status').textContent='';
+  backgroundText='';album.reset();
 }
 $('reset').onclick=()=>confirmChange('오늘 명단 초기화','사진과 명단을 지우고 후기를 기본 문구로 되돌립니다. 등록한 회원 정보는 유지됩니다.',()=>{clearToday();sheet.close()},'초기화');
 async function copyPart(part){
@@ -249,9 +257,97 @@ $('pick').onclick=()=>$('library').click();
 $('library').onchange=e=>{
   const file=e.target.files[0];e.target.value='';
   if(!file)return;
-  if(faces.length)confirmChange('사진 바꾸기','사진에서 확인한 이름은 새로 분석합니다. 따로 추가한 이름은 남습니다.',()=>{sheet.close();choose(file)},'사진 바꾸기');
+  if(faces.length||album.photos().length)confirmChange('인식 사진 바꾸기','새 사진으로 얼굴을 다시 분석합니다. 보조 사진과 직접 추가한 이름은 남습니다.',()=>{sheet.close();choose(file)},'사진 바꾸기');
   else choose(file);
 };
+// Transfer a clean rendering of the main photo only. Pins, metadata, gallery,
+// attendance, the draft and additional images never enter this share payload.
+let backgroundText='';
+function backgroundPrompt(scene){
+  const place=scene.trim();
+  if(!place)return '';
+  return [
+    '첨부한 단체사진에서 배경만 바꿔 주세요.',
+    '원하는 배경은 다음과 같습니다. '+place,
+    '원본의 모든 인물을 머리카락 끝부터 신발까지 정밀하게 마스킹하고, 인물 영역의 원본 픽셀을 그대로 합성해 주세요. 인물을 새로 그리거나 보정하지 마세요.',
+    '인원수, 얼굴과 표정, 피부색, 머리 모양, 체형, 자세, 손발, 옷과 로고, 모자와 소지품, 각 사람의 크기와 위치, 앞뒤 순서와 간격을 모두 유지해 주세요.',
+    '원본의 화면 비율과 구도를 유지하고 사람을 추가하거나 잘라내지 마세요. 인물의 조명에 맞춰 배경의 빛과 원근감, 바닥 그림자만 자연스럽게 조정해 주세요. 인물 위로 배경이 겹치지 않게 하고, 새 글자나 장식은 넣지 마세요.'
+  ].join('\n');
+}
+function backgroundScreen(){
+  if(!selected||busy||album.pending)return;
+  const top=el('div','','sceneTop'),sample=el('canvas');
+  sample.width=$('thumb').width;sample.height=$('thumb').height;
+  sample.getContext('2d').drawImage($('thumb'),0,0);
+  top.append(sample,paragraph('인식용 단체사진만 준비합니다. 사진 속 분들의 외부 공유 동의를 확인한 뒤 직접 공유해 주세요.'));
+  const label=el('label','원하는 배경');label.htmlFor='scene';
+  const scene=el('textarea','','sceneText');scene.id='scene';scene.rows=2;scene.maxLength=600;scene.autocomplete='off';
+  scene.placeholder='예) 갑천 위로 새해 첫 해가 떠오르는 아침';scene.value=backgroundText;
+  const presets=el('div','','chips');
+  for(const [name,text] of [
+    ['해돋이','갑천 수면에 새해 첫 해가 길게 비치는 겨울 아침'],
+    ['설산','눈 덮인 알프스 산맥과 맑은 하늘이 보이는 전망대'],
+    ['몽골 초원','드넓은 몽골 초원과 멀리 하얀 게르가 보이는 풍경'],
+    ['오로라','눈 쌓인 핀란드 숲 위로 초록빛 오로라가 펼쳐진 밤']
+  ])presets.append(btn(name,()=>{scene.value=text;update()},'light small'));
+  const details=el('details','','promptDetails'),prompt=el('textarea');
+  prompt.readOnly=true;prompt.rows=7;prompt.setAttribute('aria-label','배경 편집 프롬프트');
+  details.append(el('summary','프롬프트 미리보기'),prompt);
+  const status=paragraph('','sceneStatus');status.setAttribute('role','status');
+  let file=null,sending=false;
+  const share=btn('사진과 프롬프트 공유',async()=>{
+    if(sending||!file||!prompt.value)return;
+    sending=true;share.disabled=true;
+    try{
+      await navigator.share({files:[file],text:prompt.value});
+      status.textContent='공유한 앱에 문구가 빠졌다면 프롬프트를 복사해 붙여 넣으세요.';
+    }catch(e){
+      status.textContent=e.name==='AbortError'?'공유를 취소했습니다.':'사진을 저장하고 프롬프트를 복사해 ChatGPT에 직접 첨부하세요.';
+    }finally{sending=false;share.disabled=!file||!prompt.value}
+  },'primary');
+  share.hidden=true;
+  const copyPrompt=btn('프롬프트 복사',async()=>{
+    if(!prompt.value)return;
+    try{await navigator.clipboard.writeText(prompt.value);status.textContent='프롬프트를 복사했습니다. ChatGPT에 사진과 함께 붙여 넣으세요.'}
+    catch{details.open=true;prompt.focus();prompt.select();status.textContent='선택한 프롬프트를 직접 복사하세요.'}
+  });
+  const savePhoto=btn('사진 저장',()=>{
+    if(!file)return;
+    const a=el('a');a.href=URL.createObjectURL(file);a.download=file.name;document.body.append(a);
+    a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),60000);
+    status.textContent='다운로드한 '+file.name+' 파일을 ChatGPT에 첨부하세요.';
+  },'light');
+  savePhoto.disabled=true;
+  const controls=group(copyPrompt,savePhoto);controls.classList.add('sceneButtons');
+  const open=el('a','ChatGPT 열기 ↗','cafeLink');open.href='https://chatgpt.com/';open.target='_blank';open.rel='noopener noreferrer';
+  const how=paragraph('사진을 저장하고 프롬프트를 복사한 뒤 ChatGPT에 함께 넣으세요. 링크만 열어서는 사진이 전송되지 않습니다.','sceneInfo');
+  const add=btn('편집본을 보조 사진으로 추가',()=>{sheet.close();$('addPhotos').click()},'light sceneAdd');
+  if(album.photos().length>=4){add.disabled=true;add.textContent='보조 사진이 가득 찼습니다 · 4장'}
+  function update(){
+    backgroundText=scene.value;prompt.value=backgroundPrompt(backgroundText);
+    copyPrompt.disabled=!prompt.value;share.disabled=sending||!file||!prompt.value;
+    status.textContent='';
+  }
+  scene.oninput=update;update();
+  view('ChatGPT 배경 편집 준비',top,label,scene,presets,details,share,controls,status,how,open,
+    paragraph('편집본을 저장한 뒤 이 화면으로 돌아오세요. 인물의 얼굴과 복장이 원본과 같은지 확인하고 추가하세요.','sceneInfo'),add);
+  // Encode before the tap. Some browsers require the share call in the same gesture.
+  image.toBlob(blob=>{
+    if(!scene.isConnected)return;
+    if(!blob||blob.type!=='image/png'){
+      status.textContent='사진을 준비할 수 없습니다. 앨범의 원본을 직접 첨부하세요.';return;
+    }
+    file=new File([blob],'Yeomyeong_Group.png',{type:blob.type});
+    savePhoto.disabled=false;
+    try{
+      if(navigator.share&&navigator.canShare?.({files:[file],text:'배경 편집'})){
+        share.hidden=false;share.disabled=!prompt.value;
+        how.textContent='공유 목록에서 ChatGPT를 선택하세요. 목록에 없거나 문구가 빠지면 사진 저장과 프롬프트 복사를 이용하세요.';
+      }
+    }catch{}
+  },'image/png');
+}
+$('backgroundEdit').onclick=backgroundScreen;
 function importScreen(backup=false){
   if(link||linkError){
     view('회원 자료 교체',paragraph('먼저 이 기기의 동기화 연결을 해제해 주세요. 복원한 자료가 다른 기기에 섞이는 것을 방지합니다.','info'),btn('내 기기 동기화',syncScreen));return;
@@ -631,8 +727,8 @@ function workoutTips(title){
 function tipChoices(iso,title){
   const day=Date.parse(iso+'T00:00:00Z')/86400000;
   const groups=[workoutTips(title),encouragement,everyday];
-  const choices=[],start=Math.floor(day/groups.length);
-  for(let round=0;round<Math.max(...groups.map(g=>g.length));round++){
+  const choices=[],start=Math.floor(day/groups.length),rounds=Math.max(...groups.map(g=>g.length));
+  for(let round=0;round<rounds;round++){
     for(let step=0;step<groups.length;step++){
       const group=groups[(day+step)%groups.length];
       if(round<group.length)choices.push(group[(start+round)%group.length]);
@@ -681,7 +777,8 @@ function renderPost(){
   $('postHeading').textContent=p.title;$('postWeather').textContent=p.weather;
   $('postCount').textContent=p.count;$('out').textContent=p.line;
   $('memoOut').textContent=$('story').value.trim();
-  $('photoNote').textContent=selected?'카페에 직접 올리면 이 사진이 첨부됩니다.':'앨범에서 사진을 고르면 게시할 때 함께 첨부됩니다.';
+  const more=album.photos().length;
+  $('photoNote').textContent=selected?(more?'인식 사진 1장 + 보조 사진 '+more+'장 · 총 '+(more+1)+'장':'카페에 직접 올리면 이 사진이 첨부됩니다.'):'앨범에서 사진을 고르면 게시할 때 함께 첨부됩니다.';
   $('thumb').hidden=!selected;
   const blocked=!p.count||busy||copying;
   $('copyTitle').disabled=!p.title||copying;
@@ -830,7 +927,7 @@ function cafeState(message){
   $('connectCafe').textContent=signing?'로그인 취소':'네이버 로그인';
   $('connectCafe').setAttribute('aria-label',$('connectCafe').textContent);
   $('who').textContent=logged?operator.user:'';
-  $('cafeInfo').textContent=message||(logged?'제목과 사진 한 장, 참가자 명단을 확인한 후 게시할 수 있습니다.':'로그인만으로는 게시되지 않습니다.');
+  $('cafeInfo').textContent=message||(logged?'제목과 첨부 사진, 참가자 명단을 확인한 후 게시할 수 있습니다.':'로그인만으로는 게시되지 않습니다.');
 }
 function disconnect(message='도우미에서 로그아웃했습니다. 네이버 계정은 네이버에서 전환하세요.'){
   const old=operator;operator=null;clearTimeout(signExpiry);cafeState(message);
@@ -878,8 +975,9 @@ function jpegForCafe(){
   throw Error('사진을 변환할 수 없습니다. 더 작은 JPG 사진을 골라 주세요.');
 }
 function checkDraft(){
+  if(album.pending)return '보조 사진을 준비하고 있습니다. 잠시 후 다시 확인해 주세요.';
   if(busy||copying||loading||fetching)return '사진과 훈련 정보를 모두 불러온 뒤 확인해 주세요.';
-  if(!selected)return '앨범에서 게시할 훈련 사진 한 장을 골라 주세요.';
+  if(!selected)return '앨범에서 인식용 단체사진을 먼저 골라 주세요.';
   if(manual.value.trim())return '입력 중인 이름을 추가하거나 지워 주세요.';
   if(faces.some(f=>!f.name&&!f.skip))return '미확인 얼굴에 이름을 넣거나 오늘 제외를 선택해 주세요.';
   const p=currentPost();
@@ -900,26 +998,35 @@ $('reviewCafe').onclick=async()=>{
   const waiting=paragraph('확인 화면을 준비합니다. 사진과 글은 아직 전송되지 않았습니다.','info');
   view('게시 전 최종 확인',waiting,onlyClose());
   try{
-    const photo=jpegForCafe(),digest=await cafeDigest(title,body,photo);
+    const photos=[jpegForCafe(),...album.photos()];
+    if(photos.length>5)return draftIssue('보조 사진은 4장까지 첨부할 수 있습니다.');
+    const photo=photos.length===1?photos[0]:photos;
+    const digest=await cafeDigest(title,body,photo);
     if(!sheet.open||!panel.contains(waiting))return;
     if(attempted.has(digest))return outcome(attempted.get(digest),true);
     // Only the digest goes to the relay before the explicit, separate submit gesture.
     const check=await callCafe('prepare',{session:account.session,digest});
     if(!sheet.open||!panel.contains(waiting))return;
     if(check.board!==17||check.user!==account.user||operator!==account||!/^[0-9a-f]{64}$/.test(check.ticket))throw Error('게시판이나 계정이 변경됐습니다. 다시 로그인해 주세요.');
-    const preview=el('img','','confirmImage');preview.alt='첨부할 훈련 사진';preview.src=jpegHeader+photo;
-    const agree=checkLabel('게시 계정과 사진, 참가자 명단, 본문을 확인했습니다.');
+    if(photos.length>1&&!(check.maxPhotos>=photos.length))throw Error('중계 앱의 보조 사진 지원을 확인하지 못해 중단했습니다. 잠시 후 다시 확인하세요.');
+    const previews=photos.map((data,i)=>{
+      const preview=el('img','','confirmImage');
+      preview.alt=i?'보조 사진 '+i:'인식용 단체사진';preview.src=jpegHeader+data;return preview;
+    });
+    const agree=checkLabel('게시 계정과 사진 '+photos.length+'장, 참가자 명단, 본문을 확인했습니다.');
     agree.classList.add('submitCheck');
     const flag=agree.firstChild;flag.autocomplete='off';flag.checked=false;
     let spent=false;
     const publish=action('확인하고 카페에 게시',async button=>{
       if(spent||!flag.checked||!panel.contains(agree)||!sheet.open)return;
       const now=currentPost();
-      if(checkDraft()||operator!==account||now.title!==title||now.body!==body||jpegForCafe()!==photo)return draftIssue('내용이나 로그인 상태가 바뀌었습니다. 다시 확인해 주세요.');
+      const more=album.photos();
+      if(checkDraft()||operator!==account||now.title!==title||now.body!==body||jpegForCafe()!==photos[0]||
+        more.length!==photos.length-1||more.some((data,i)=>data!==photos[i+1]))return draftIssue('사진, 글 또는 로그인 상태가 바뀌었습니다. 다시 확인해 주세요.');
       spent=true;flag.disabled=true;button.textContent='게시 중…';
       attempted.set(digest,null);
       try{
-        const result=await callCafe('publish',{ticket:check.ticket,confirmed:true,session:account.session,club:30488045,board:17,visibility:'members',title,body,photo},70000);
+        const result=await callCafe('publish',{ticket:check.ticket,confirmed:true,session:account.session,club:30488045,board:17,visibility:'members',title,body,photo},photos.length>1?110000:70000);
         if(!Number.isSafeInteger(result.articleId)||result.articleId<1)return outcome(null);
         attempted.set(digest,result.articleId);outcome(result.articleId,result.duplicate===true);
       }catch(e){
@@ -932,8 +1039,8 @@ $('reviewCafe').onclick=async()=>{
     publish.disabled=true;flag.onchange=()=>{publish.disabled=!flag.checked||spent};
     view('게시 전 최종 확인',el('strong','대전여명달리기 › 훈련 일지','targetBoard'),
       paragraph('작성자  '+account.user+'\n멤버 공개 · 검색 및 스크랩 비허용','info confirmPost'),
-      el('strong',title),preview,el('div',body,'confirmPost'),
-      paragraph('사진 1장과 위 글을 게시합니다. 사진 위치는 네이버에서 정합니다. 3분이 지나면 다시 확인해 주세요.','cafeMeta'),
+      el('strong',title),el('strong','첨부 사진 '+photos.length+'장'),...previews,el('div',body,'confirmPost'),
+      paragraph('사진 '+photos.length+'장과 위 글을 게시합니다. 사진 위치는 네이버에서 정합니다. 3분이 지나면 다시 확인해 주세요.','cafeMeta'),
       agree,publish,btn('수정하러 돌아가기',()=>sheet.close(),'light'));
   }catch(e){
     if(!sheet.open||!panel.contains(waiting))return;
