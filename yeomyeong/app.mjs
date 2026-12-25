@@ -356,23 +356,32 @@ function trainingFor(data,iso){
   const path=item?.image_path;
   return {title:title?datePrefix(iso)+' '+title:'',image:!title&&typeof path==='string'&&/^assets\/training\/current\/[a-z]+\.webp$/.test(path)?path:''};
 }
-function degreesFor(data,iso){
+function weatherFor(data,iso){
   const k=iso.replaceAll('-',''),same=data?.forecasts?.[k];
   const rows=same?.target_date===k?same.rows:data?.target_date===k?data.rows:null;
-  const out={};
+  const degrees={},skies={};
+  // Keep the same precipitation precedence as the running site's KMA display.
+  const rain=['','비','진눈깨비','눈','소나기','빗방울','진눈깨비','눈날림'];
+  const clouds={Clear:'맑음',Cloudy:'구름 많음',Overcast:'흐림'};
   if(Array.isArray(rows))for(const r of rows){
-    if(/^0[4-8]:00$/.test(r?.time)&&Number.isFinite(r.temp)&&Math.abs(r.temp)<=60)out[r.time]=r.temp;
+    if(!/^0[4-8]:00$/.test(r?.time))continue;
+    if(Number.isFinite(r.temp)&&Math.abs(r.temp)<=60)degrees[r.time]=r.temp;
+    const condition=Number.isInteger(r.pty)&&r.pty>0?rain[r.pty]:Object.hasOwn(clouds,r.sky)?clouds[r.sky]:'';
+    if(condition)skies[r.time]=condition;
   }
-  return out;
+  return {degrees,skies};
 }
 function readDegrees(raw){
   const text=raw.normalize('NFKC').trim().replace(/−/g,'-').replace(/\s*(?:°\s*c?|도)$/i,'').trim().replace(',','.');
   return /^[+-]?\d{1,2}(?:\.\d{1,2})?$/.test(text)&&Math.abs(Number(text))<=60?Number(text):null;
 }
-function composeReview(rawTitle,rawTemp,hour,list,format){
+function composeReview(rawTitle,rawTemp,tempAt,list,format,condition='',skyAt=tempAt){
   const title=rawTitle.trim().replace(/\s+/g,' ');
   const temperature=readDegrees(rawTemp);
-  const weather=temperature===null?'':'기온 '+temperature+'℃'+(hour==='manual'?'':' ('+hour.slice(0,2)+'시 예보)');
+  const source=at=>at==='manual'?'':' ('+at.slice(0,2)+'시 예보)';
+  const skyText=condition?'날씨 '+condition+(temperature===null||skyAt!==tempAt?source(skyAt):''):'';
+  const tempText=temperature===null?'':'기온 '+temperature+'℃'+source(tempAt);
+  const weather=[skyText,tempText].filter(Boolean).join(' · ');
   const count=list.length?'참가자 '+list.length+'명':'';
   const line=list.map((a,i)=>(!i?'':format==='comma'?', ':format==='plain'||i%5?' ':'\n')+a).join('');
   const participants=[count,line].filter(Boolean).join('\n');
@@ -382,10 +391,11 @@ function composeReview(rawTitle,rawTemp,hour,list,format){
 }
 // Only the public schedule and forecasts may enter this cache. Never store the user's draft or names here.
 const publicDayKey='ym-review-public-defaults-1';
-const training=$('training'),temp=$('temp'),hour=$('hour');
-let postDay=koreaDate(),snapshot={day:postDay,training:null,degrees:{}},requestID=0,lastLoad=0;
+const training=$('training'),temp=$('temp'),sky=$('sky'),hour=$('hour');
+let tempSource='manual',skySource='manual';
+let postDay=koreaDate(),snapshot={day:postDay,training:null,degrees:{},skies:{}},requestID=0,lastLoad=0;
 let editedTitle=false,fetching=false,savedTitle=false,savedWeather=false;
-function currentPost(){return composeReview(training.value,temp.value,hour.value,names(),$('fmt').value)}
+function currentPost(){return composeReview(training.value,temp.value,tempSource,names(),$('fmt').value,sky.value,skySource)}
 function renderPost(){
   const p=currentPost();
   $('postHeading').textContent=p.title;$('postWeather').textContent=p.weather;
@@ -409,7 +419,8 @@ function updateInfo(){
   if(!fetching&&!training.value.trim())warn.push(snapshot.training?.image?'아래 일정표를 보고 제목을 적어 주세요.':'훈련 제목을 직접 입력해 주세요.');
   if(temp.value.trim()&&readDegrees(temp.value)===null)warn.push('기온은 −60~60 사이의 숫자로 적어 주세요.');
   else if(!fetching&&!temp.value.trim())warn.push('기온을 비우면 후기에서 생략됩니다.');
-  if(!fetching&&((savedTitle&&!editedTitle)||(savedWeather&&hour.value!=='manual')))warn.push('이전에 받은 당일 자료를 사용 중입니다.');
+  if(!fetching&&((savedTitle&&!editedTitle)||(savedWeather&&(tempSource!=='manual'||skySource!=='manual'))))warn.push('이전에 받은 당일 자료를 사용 중입니다.');
+  if(sky.value&&temp.value.trim()&&skySource!==tempSource)warn.push(skySource==='manual'?'기온은 예보값입니다.':'날씨는 예보값입니다.');
   $('feedState').textContent=warn.join(' ');
   renderPost();
 }
@@ -428,6 +439,8 @@ function applyForecast(){
   if(hour.value!=='manual'){
     const val=snapshot.degrees?.[hour.value];
     temp.value=Number.isFinite(val)?String(val):'';
+    sky.value=snapshot.skies?.[hour.value]||'';
+    skySource=tempSource=hour.value;
   }
 }
 function persistentDefaults(){
@@ -436,7 +449,7 @@ function persistentDefaults(){
     if(old?.day===postDay&&typeof old.training?.title==='string'&&old.degrees&&typeof old.degrees==='object')return old;
     if(old?.day===postDay&&old.training===null&&old.degrees)return old;
   }catch{}
-  return {day:postDay,training:null,degrees:{}};
+  return {day:postDay,training:null,degrees:{},skies:{}};
 }
 async function publicFeed(path){
   const ac=new AbortController(),timer=setTimeout(()=>ac.abort(),8500);
@@ -449,7 +462,7 @@ async function publicFeed(path){
 async function refreshDefaults(reset=false){
   const id=++requestID,iso=koreaDate();lastLoad=Date.now();fetching=true;
   if(reset||iso!==postDay){editedTitle=false;hour.value='06:00'}
-  postDay=iso;snapshot=persistentDefaults();savedTitle=!!snapshot.training?.title;savedWeather=!!Object.keys(snapshot.degrees).length;
+  postDay=iso;snapshot=persistentDefaults();savedTitle=!!snapshot.training?.title;savedWeather=!!(Object.keys(snapshot.degrees).length||Object.keys(snapshot.skies||{}).length);
   applySchedule();applyForecast();updateInfo();
   await Promise.all([
     publicFeed('training_schedule.json').then(data=>{
@@ -461,8 +474,10 @@ async function refreshDefaults(reset=false){
     }),
     publicFeed('weather_data.json').then(data=>{
       if(id!==requestID)return;
-      const rows=degreesFor(data,iso);
-      if(Object.keys(rows).length){snapshot.degrees=rows;savedWeather=false}
+      const weather=weatherFor(data,iso);
+      if(Object.keys(weather.degrees).length||Object.keys(weather.skies).length){
+        Object.assign(snapshot,weather);savedWeather=false;
+      }
       applyForecast();updateInfo();
     })
   ]);
@@ -472,11 +487,17 @@ async function refreshDefaults(reset=false){
   updateInfo();
 }
 training.oninput=()=>{editedTitle=true;sizeTitle();updateInfo()};
-temp.oninput=()=>{hour.value='manual';updateInfo()};
-hour.onchange=()=>{if(hour.value==='manual')temp.focus();else applyForecast();updateInfo()};
+temp.oninput=()=>{tempSource=hour.value='manual';updateInfo()};
+sky.onchange=()=>{skySource=hour.value='manual';updateInfo()};
+hour.onchange=()=>{
+  if(hour.value==='manual'){
+    skySource=tempSource='manual';sky.value=temp.value='';temp.focus();
+  }else applyForecast();
+  updateInfo();
+};
 $('refreshDraft').onclick=()=>{
   if(editedTitle||hour.value==='manual'||postDay!==koreaDate()){
-    view('오늘 훈련 정보로 변경',paragraph('제목과 기온을 오늘의 기본값으로 바꿉니다. 사진과 명단은 유지됩니다.'),
+    view('오늘 훈련 정보로 변경',paragraph('제목과 날씨, 기온을 오늘의 기본값으로 바꿉니다. 사진과 명단은 유지됩니다.'),
       group(btn('취소',()=>sheet.close(),'light'),btn('기본값 불러오기',()=>{sheet.close();refreshDefaults(true)},'primary')));
   }else refreshDefaults();
 };

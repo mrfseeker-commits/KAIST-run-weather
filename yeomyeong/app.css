@@ -64,9 +64,10 @@ textarea::placeholder,input::placeholder{color:#778781;font-weight:400;font-size
 #draft{padding:12px 16px 9px;margin-top:12px}
 #draft h2{font-size:17px}
 #training{resize:none;display:block;min-height:46px;padding:10px 11px;margin:9px 0;line-height:1.5;overflow:hidden;word-break:normal}
-.weatherLine{display:flex;gap:10px;align-items:center}
-.weatherLine label{font-weight:750;font-size:15px;white-space:nowrap}
-.weatherLine select{flex:0 0 auto;min-height:44px;padding:5px 10px}
+.weatherLine{display:grid;grid-template-columns:1.07fr 1fr 1.1fr;gap:8px;align-items:center}
+.weatherLine select{width:100%;min-height:44px;padding:5px 6px;font-weight:650}
+.weatherLine #sky{color:var(--green);background:#f2f8f4}
+@media(max-width:350px){.weatherLine{grid-template-columns:1fr 1fr}.weatherLine #hour{grid-column:1/-1}}
 .degrees{display:flex;align-items:center;gap:2px;flex:1;min-width:0;padding:0 10px 0 0;border-radius:11px;border:1px solid var(--line);background:#f8faf8;color:var(--muted)}
 .degrees:focus-within{outline:3px solid #fac17b}
 .degrees #temp{font-weight:700;min-height:42px;padding:8px 4px 8px 11px;color:var(--ink);border:0;background:transparent;outline:0}

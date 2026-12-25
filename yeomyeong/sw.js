@@ -1,5 +1,5 @@
-const CACHE='yeomyeong-training-ui-v1.1.0';
-const SHELL=['./','./index.html','./app.css?v=ym4','./app.mjs?v=ym4','./icon.svg?v=ym3','./icon192.png?v=ym3','./icon512.png?v=ym3','./sunrise.svg','./app.webmanifest','./core.mjs','./vault.mjs','./pack.mjs','./ort.wasm.bundle.min.mjs','./ort-wasm-simd-threaded.mjs'];
+const CACHE='yeomyeong-training-ui-v1.1.1';
+const SHELL=['./','./index.html','./app.css?v=ym5','./app.mjs?v=ym5','./icon.svg?v=ym3','./icon192.png?v=ym3','./icon512.png?v=ym3','./sunrise.svg','./app.webmanifest','./core.mjs','./vault.mjs','./pack.mjs','./ort.wasm.bundle.min.mjs','./ort-wasm-simd-threaded.mjs'];
 const urls=new Set(SHELL.map(path=>new URL(path,self.registration.scope).href));
 self.addEventListener('install',event=>event.waitUntil((async()=>{
   const cache=await caches.open(CACHE);

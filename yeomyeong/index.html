@@ -11,7 +11,7 @@
 <link rel="manifest" href="app.webmanifest">
 <link rel="icon" href="icon192.png?v=ym3" type="image/png" sizes="192x192">
 <link rel="apple-touch-icon" href="icon192.png?v=ym3" sizes="192x192">
-<link rel="stylesheet" href="app.css?v=ym4">
+<link rel="stylesheet" href="app.css?v=ym5">
 </head>
 <body>
 <svg class="defs" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
@@ -31,9 +31,11 @@
 <div class="between"><h2><label for="training">훈련 제목</label></h2><button id="copyTitle" class="small" disabled>제목 복사</button></div>
 <textarea id="training" rows="1" maxlength="160" placeholder="훈련 제목을 입력하세요" autocomplete="off"></textarea>
 <div class="weatherLine">
-<label for="temp">기온</label>
-<div class="degrees"><input id="temp" type="text" inputmode="text" maxlength="9" autocomplete="off" placeholder="직접 입력"><span>℃</span></div>
-<select id="hour" aria-label="기온 기준 시각"><option value="04:00">04시 예보</option><option value="05:00">05시 예보</option><option value="06:00" selected>06시 예보</option><option value="07:00">07시 예보</option><option value="08:00">08시 예보</option><option value="manual">직접 입력</option></select>
+<select id="sky" aria-label="훈련 날씨">
+<option value="">날씨 생략</option><option>맑음</option><option>구름 조금</option><option>구름 많음</option><option>흐림</option><option>안개</option><option>비</option><option>소나기</option><option>빗방울</option><option>눈</option><option>눈날림</option><option>진눈깨비</option>
+</select>
+<div class="degrees"><input id="temp" type="text" aria-label="기온" inputmode="text" maxlength="9" autocomplete="off" placeholder="기온"><span>℃</span></div>
+<select id="hour" aria-label="날씨 기준 시각"><option value="04:00">04시 예보</option><option value="05:00">05시 예보</option><option value="06:00" selected>06시 예보</option><option value="07:00">07시 예보</option><option value="08:00">08시 예보</option><option value="manual">직접 입력</option></select>
 </div>
 <div class="between dataLine"><a href="../" target="_blank" rel="noopener noreferrer">여명 러닝 ↗</a><button id="refreshDraft" class="small text">다시 불러오기</button></div>
 <p id="feedState" role="status"></p>
@@ -75,5 +77,5 @@
 <footer><div><div id="total">총 <b>0</b>명</div><button id="copy" class="primary" disabled><svg><use href="#copyIcon"/></svg>후기 전체 복사</button></div></footer>
 <dialog id="sheet" aria-labelledby="title"><div class="between"><h2 id="title"></h2><button id="close" aria-label="닫기" class="light small">닫기</button></div><div id="panel"></div></dialog>
 <div id="toast" role="status" hidden></div>
-<script type="module" src="./app.mjs?v=ym4"></script>
+<script type="module" src="./app.mjs?v=ym5"></script>
 </body></html>
