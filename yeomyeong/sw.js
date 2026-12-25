@@ -1,5 +1,5 @@
-const CACHE='yeomyeong-training-ui-v2.0.0';
-const SHELL=['./','./index.html','./app.css?v=ym10','./app.mjs?v=ym13','./album.mjs','./cafe-auth.mjs','./icon.svg?v=ym3','./icon192.png?v=ym3','./icon512.png?v=ym3','./sunrise.svg','./app.webmanifest','./core.mjs','./vault.mjs','./vault.mjs?v=ym9','./preview.mjs?v=ym13','./recovery.mjs?v=ym13','./merge.mjs?v=ym13','./drive.mjs?v=ym13','./sync.mjs?v=ym13','./pack.mjs?v=ym13','./ort.wasm.bundle.min.mjs','./ort-wasm-simd-threaded.mjs'];
+const CACHE='yeomyeong-training-ui-v2.1.0';
+const SHELL=['./','./index.html','./app.css?v=ym10','./app.mjs?v=ym14','./gate.mjs?v=ym14','./album.mjs','./cafe-auth.mjs','./icon.svg?v=ym3','./icon192.png?v=ym3','./icon512.png?v=ym3','./sunrise.svg','./app.webmanifest','./core.mjs','./vault.mjs','./vault.mjs?v=ym10','./preview.mjs?v=ym14','./recovery.mjs?v=ym14','./merge.mjs?v=ym14','./drive.mjs?v=ym14','./sync.mjs?v=ym14','./pack.mjs?v=ym14','./ort.wasm.bundle.min.mjs','./ort-wasm-simd-threaded.mjs'];
 const urls=new Set(SHELL.map(path=>new URL(path,self.registration.scope).href));
 self.addEventListener('install',event=>event.waitUntil((async()=>{
   const cache=await caches.open(CACHE);
@@ -11,7 +11,13 @@ self.addEventListener('activate',event=>event.waitUntil((async()=>{
   await self.clients.claim();
 })()));
 self.addEventListener('fetch',event=>{
-  if(event.request.method==='GET'&&urls.has(event.request.url))event.respondWith((async()=>{
-    const cache=await caches.open(CACHE);return await cache.match(event.request)||fetch(event.request);
+  const target=event.request.url===new URL('?v=ym14',self.registration.scope).href
+    ?self.registration.scope:event.request.url;
+  if(event.request.method==='GET'&&urls.has(target))event.respondWith((async()=>{
+    const cache=await caches.open(CACHE);return await cache.match(target)||fetch(event.request);
   })());
+});
+
+self.addEventListener('message',event=>{
+  if(event.data==='ym-release'&&event.ports[0])event.ports[0].postMessage(CACHE);
 });

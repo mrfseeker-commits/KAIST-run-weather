@@ -1,7 +1,7 @@
 // No app entry point, no credentials from forms, no writes, no telemetry.
-import {loadLink,download,assertLinkCurrent} from '../yeomyeong/drive.mjs?v=ym13';
-import {loadVault,assertVaultCurrent} from '../yeomyeong/vault.mjs?v=ym9';
-import {sameGallery,mergeGalleries} from '../yeomyeong/merge.mjs?v=ym13';
+import {loadLink,download,assertLinkCurrent} from '../yeomyeong/drive.mjs?v=ym14';
+import {loadVault,assertVaultCurrent} from '../yeomyeong/vault.mjs?v=ym10';
+import {sameGallery,mergeGalleries} from '../yeomyeong/merge.mjs?v=ym14';
 
 const result=(state,title,detail)=>({state,title,detail});
 const warn=(title,detail)=>result('warn',title,detail);
@@ -45,6 +45,13 @@ async function examine(){
     let outcome;
     if(!local)outcome=warn('Drive 읽기 성공 · 기기 명단 없음','두 번 읽고 복호화했습니다. 기기와 비교할 자료는 없습니다.');
     else if(!link.base)outcome=warn('Drive 읽기 성공 · 기준본 없음','이전 동기화 기준본이 없어 자동 병합을 시도하지 않았습니다.');
+    else if(local.migrated||remote.migrated||link.base.migrated){
+      if(remote.migrated&&!link.base.migrated)
+        outcome=warn('이전 Drive 버전 감지','기준본보다 오래된 원격 형식이라 자동 전환을 보류합니다.');
+      else if(!sameGallery(local,remote)||!sameGallery(local,link.base))
+        outcome=warn('이전 형식 · 자동 전환 보류','기기·Drive·기준본이 다릅니다. 변경을 적용하지 않았습니다.');
+      else outcome=warn('명단 일치 · 자동 전환 가능','두 번 읽기와 복호화에 성공했습니다. 일반 앱에서 백업을 검증한 뒤 전환합니다.');
+    }
     else {
       const plan=await mergeGalleries(link.base,local,remote);
       const same=sameGallery(local,remote),push=!sameGallery(plan,remote)||remote.migrated;

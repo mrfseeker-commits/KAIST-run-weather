@@ -1,9 +1,9 @@
-// One encrypted, device-local pre-sync snapshot. Never restore it automatically.
-import {gallery} from './vault.mjs?v=ym9';
+// Latest pre-sync snapshot plus a separate, verified migration snapshot.
+import {gallery} from './vault.mjs?v=ym10';
 
 const encoder=new TextEncoder(),decoder=new TextDecoder('utf-8',{fatal:true});
 const aad=encoder.encode('yeomyeong/pre-sync/v1');
-const table='snapshots',slot='previous';
+const table='snapshots';
 const failure=()=>Object.assign(new Error('이 기기의 동기화 직전 백업을 열거나 저장할 수 없습니다. 저장 공간과 브라우저 설정을 확인하세요.'),{code:'recovery'});
 
 function database(){
@@ -24,7 +24,7 @@ function database(){
 
 // Crypto runs outside the transaction. Reject a stale replacement if a second
 // tab has saved or cleared the snapshot since we read it.
-async function access(action,next,expected){
+async function access(action,next,expected,slot){
   let db;
   try{
     db=await database();
@@ -36,7 +36,7 @@ async function access(action,next,expected){
       read.onsuccess=()=>{
         if(action==='read')return;
         try{
-          if(action==='clear')store.delete(slot);
+          if(action==='clear'){store.delete('previous');store.delete('migration')}
           else if(read.result?.rev!==expected)tx.abort();
           else store.put(next,slot);
         }catch{tx.abort()}
@@ -61,11 +61,13 @@ async function readRecord({key,iv,cipher,rev}){
   }catch{throw failure()}finally{bytes?.fill(0)}
 }
 
-export async function saveRecovery(g){
-  const roster=packed(g),previous=await access('read');
+export async function saveRecovery(g,slot='previous'){
+  if(!['previous','migration'].includes(slot))throw failure();
+  const roster=packed(g),previous=await access('read',null,null,slot);
   if(previous){
     const saved=await readRecord(previous);
     if(JSON.stringify(packed(saved.gallery))===JSON.stringify(roster))return;
+    if(slot==='migration')throw Error('기존 전환 백업과 현재 자료가 달라 중단했습니다. 백업은 보존됩니다.');
   }
   const bytes=encoder.encode(JSON.stringify({at:Date.now(),roster}));
   try{
@@ -73,15 +75,15 @@ export async function saveRecovery(g){
     const iv=crypto.getRandomValues(new Uint8Array(12));
     const cipher=await crypto.subtle.encrypt({name:'AES-GCM',iv,additionalData:aad},key,bytes);
     const rev=Array.from(iv).join('.');
-    await access('save',{rev,key,iv,cipher},previous?.rev);
+    await access('save',{rev,key,iv,cipher},previous?.rev,slot);
   }catch{throw failure()}finally{bytes.fill(0)}
 }
 
-export async function loadRecovery(){
-  const record=await access('read');
+export async function loadRecovery(slot='previous'){
+  const record=await access('read',null,null,slot);
   return record?readRecord(record):null;
 }
 
 export async function clearRecovery(){
-  await access('clear');
+  await access('clear',null,null,'previous');
 }

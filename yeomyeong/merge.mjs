@@ -1,5 +1,5 @@
 // Compare only persisted data. Match scores and centroids are derived again on return.
-import {gallery,combineHistory,withoutDeleted,inferRemoved,containsPhoto} from './vault.mjs?v=ym9';
+import {gallery,combineHistory,withoutDeleted,inferRemoved,containsPhoto} from './vault.mjs?v=ym10';
 
 const memberKey=name=>name.normalize('NFC').replace(/\s/gu,'').toLowerCase();
 const identities=p=>[p.id,...p.aliases];

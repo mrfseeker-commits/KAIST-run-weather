@@ -8,14 +8,14 @@
 <style>
 *{box-sizing:border-box}body{margin:0;background:#f2f5f1;color:#19382f;font:16px/1.58 system-ui,sans-serif;word-break:keep-all}main{max-width:620px;margin:auto;padding:26px 18px 40px}header{display:flex;align-items:center;gap:9px;color:#145841;font-size:14px;font-weight:700}i{display:inline-block;width:24px;height:14px;background:#ee863c;border-radius:24px 24px 3px 3px;border-bottom:3px solid #18583e}h1{font-size:29px;line-height:1.28;letter-spacing:-1px;margin:21px 0 10px}p{margin:6px 0;color:#4a625b}section{border:1px solid #d9e2dc;background:white;border-radius:16px;margin:12px 0;padding:16px 18px}h2{display:flex;justify-content:space-between;align-items:center;font-size:14px;color:#527064;margin:0 0 10px}h3{margin:0;font-size:18px}section p,footer{font-size:14px}span{border-radius:24px;font-size:13px;color:#49645a;background:#eef2f0;padding:3px 10px}[data-state=pass] span{color:#116640;background:#d5f4df}[data-state=warn] span{background:#fff1d3;color:#885004}[data-state=fail] span{background:#fee4df;color:#9b3729}button{font:inherit;font-weight:700;border:0;background:#10563e;color:#fff;border-radius:12px;width:100%;min-height:51px;margin:7px 0;cursor:pointer}button:disabled{opacity:.7}#copy{background:#def0e7;color:#12422e;margin:0}footer{margin-top:18px;color:#486358}pre{white-space:pre-wrap;font:inherit;font-size:14px;user-select:text}#out{padding:4px}small{font-size:13px}
 </style></head><body><main>
-<header><i></i>여명달리기　/　동기화 v2.0.0</header>
+<header><i></i>여명달리기　/　동기화 v2.1.0</header>
 <h1>기기와 Drive 점검</h1>
 <p>먼저 다른 기기와 이 브라우저에서 <b>여명 출석 앱을 모두 닫아 주세요.</b> 평소 앱을 쓰는 브라우저에서 점검하세요.</p>
 <div aria-live="polite">
-<section id="cache"><h2>01　오프라인 캐시<span>대기</span></h2><h3>배포 버전 확인</h3><p>앱 캐시를 갱신하고 22개 항목과 핵심 파일의 내용을 검사합니다.</p></section>
+<section id="cache"><h2>01　오프라인 캐시<span>대기</span></h2><h3>배포 버전 확인</h3><p>앱 캐시를 갱신하고 23개 항목과 핵심 파일의 내용을 검사합니다.</p></section>
 <section id="drive"><h2>02　개인 Drive<span>대기</span></h2><h3>읽기 전용 비교</h3><p>기존 연결이 있으면 원격 자료를 두 번 읽고 이 기기의 명단 및 삭제 이력과 비교합니다.</p></section>
 </div>
 <button id="start" disabled>점검 시작</button>
 <div id="out" hidden><button id="copy" hidden>결과 복사</button><pre id="report"></pre></div>
 <footer><b>회원 자료에는 쓰지 않습니다.</b><p>점검 버튼을 누르면 앱의 기존 Google 중계 서버에 읽기 인증값을 보냅니다. 복호화 키와 명단은 기기에서만 처리합니다. 확인 결과는 자동 전송되지 않습니다.</p><p>결과를 알려주시려면 ‘결과 복사’를 눌러 대화에 붙여 넣으세요. 개인 연결 파일은 보내지 마세요.</p></footer>
-<noscript>브라우저에서 자바스크립트를 허용해 주세요.</noscript></main><script type="module" src="./check.mjs"></script></body></html>
+<noscript>브라우저에서 자바스크립트를 허용해 주세요.</noscript></main><script type="module" src="./check.mjs?v=ym14"></script></body></html>

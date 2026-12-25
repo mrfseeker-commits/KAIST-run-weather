@@ -1,5 +1,5 @@
-import {mergeGalleries,sameGallery} from './merge.mjs?v=ym13';
-import {withoutDeleted,inferRemoved} from './vault.mjs?v=ym9';
+import {mergeGalleries,sameGallery} from './merge.mjs?v=ym14';
+import {withoutDeleted,inferRemoved} from './vault.mjs?v=ym10';
 
 function stop(code,message){throw Object.assign(new Error(message),{code})}
 const missing=()=>stop('missing','드라이브에서 기존 자료를 찾지 못했습니다. 덮어쓰지 않고 중단했습니다.');
@@ -7,7 +7,7 @@ const missing=()=>stop('missing','드라이브에서 기존 자료를 찾지 못
 // No UI or storage side effects until the entire first/reconnect plan has been
 // accepted. Each conditional-write conflict invalidates the previous approval.
 export async function reconcile({link,local,known='',cloud,stillCurrent=()=>true,preferRemote=false,
-                                review,connecting=false}){
+                                review,connecting=false,transition}){
   const check=()=>{
     if(!stillCurrent())stop('stale','회원 자료가 변경되어 다시 확인합니다.');
   };
@@ -19,6 +19,24 @@ export async function reconcile({link,local,known='',cloud,stillCurrent=()=>true
     const remote=got.unchanged?link.base:got.remote;
     if(!remote&&(existed||got.rev||attempt))missing();
     if(remote)existed=true;
+    // An existing connection must never fall through to the normal merge
+    // or an initial union while a legacy checkpoint is being upgraded.
+    if(connecting&&!link.base&&remote?.migrated)
+      stop('migration','Drive가 이전 형식입니다. 기존에 연결한 기기에서 v2 전환을 마친 뒤 새 기기를 연결하세요.');
+    if(transition&&(!connecting||link.base)&&(!link.base||local.migrated||link.base.migrated||remote?.migrated)){
+      if(!link.base||!remote||got.unchanged||!got.rev)
+        stop('migration','자동 전환 보류 · 전체 명단과 동기화 기준본을 확인할 수 없습니다.');
+      if(connecting){
+        if(preferRemote&&remote.migrated)
+          stop('migration','이전 형식은 Drive 자료로 교체할 수 없습니다. 기존 기기에서 먼저 전환하거나 재연결 시 합치기로 일치 여부를 확인하세요.');
+        if(!sameGallery(local,remote)||!sameGallery(local,link.base))
+          stop('migration','v2 전환 보류 · 재연결할 기기와 Drive, 기준본이 다릅니다. 원본을 유지했습니다.');
+        if(!review||!await review({local,remote,merged:local,rev:got.rev,preferRemote,upgrading:true}))
+          stop('cancel','미리보기를 취소했습니다. 변경을 적용하지 않았습니다.');
+        check();
+      }
+      return transition(remote,got.rev);
+    }
     let merged;
     if(preferRemote){
       // Receiving is read-only. Never resurrect a local deletion or erase a

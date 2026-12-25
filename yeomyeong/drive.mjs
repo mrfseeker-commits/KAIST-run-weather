@@ -1,4 +1,4 @@
-import {readGallery,pack as packed,assertLive} from './vault.mjs?v=ym9';
+import {readGallery,pack as packed,assertLive} from './vault.mjs?v=ym10';
 
 // Only the relay credential leaves the device. The independent 256-bit data
 // key is imported once and thereafter kept as a non-extractable CryptoKey.
@@ -161,15 +161,16 @@ async function local(action,next,expected,checkpoint){
     });
   }catch(reason){fail(reason==='changed'?'changed':'storage')}finally{db?.close()}
 }
-export async function loadLink(){
+export async function loadLink(verify=false){
   const record=await local('load');
+  if(verify&&(!record||revision!==record.rev))fail('changed');
   if(!record){revision=null;return null}
   try{
     if(!validKey(record.localKey)||!validKey(record.key)||typeof record.rev!=='string')fail('storage');
     const {auth,base}=await open(record.localKey,localContext,record.cipher);
     if(!hex64(auth))fail('storage');
     const result={auth,key:record.key,base:base===null?null:await readGallery(base)};
-    revision=record.rev;
+    if(!verify)revision=record.rev;
     return result;
   }catch{fail('storage')}
 }

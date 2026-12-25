@@ -394,8 +394,9 @@ async function access(operation,next,expected) {
     });
   }finally{db.close()}
 }
-export async function loadVault(){
+export async function loadVault(verify=false){
   const record=await access('load');
+  if(verify&&(!record||revision!==record.rev))fail('기기의 저장 버전이 변경되어 확인을 중단했습니다.');
   if(!record){revision=null;return null}
   const s=webcrypto().subtle;
   let clear;
@@ -403,7 +404,7 @@ export async function loadVault(){
     check(record.key.extractable===false && typeof record.rev==='string');
     clear=await s.decrypt({name:'AES-GCM',iv:record.iv,additionalData:SECRET_CONTEXT},record.key,record.cipher);
     const g=await readGallery(JSON.parse(decoder.decode(clear)));
-    revision=record.rev;
+    if(!verify)revision=record.rev;
     return g;
   }catch{
     fail('이 브라우저의 회원 자료를 열지 못했습니다. 비밀번호로 보호된 백업을 확인하세요.');

@@ -1,4 +1,4 @@
-import {checkCache} from './cache.mjs';
+import {checkCache} from './cache.mjs?v=ym14';
 const byId=id=>document.getElementById(id);
 const button=byId('start'),copy=byId('copy');
 const labels={wait:'대기',active:'확인 중',pass:'통과',warn:'확인 필요',fail:'실패'};
@@ -20,11 +20,11 @@ button.onclick=async()=>{
     let drive={state:'warn',title:'Drive 점검 보류',detail:'배포 버전을 확인한 뒤 다시 시도하세요.'};
     if(cache.state==='pass'){
       show('drive',{state:'active',title:'저장된 연결 확인 중',detail:'연결된 경우 실제 Drive를 두 번 읽습니다.'});
-      const {checkDrive}=await import('./verify.mjs');
+      const {checkDrive}=await import('./verify.mjs?v=ym14');
       drive=await checkDrive();
     }
     show('drive',drive);
-    summary=['여명 v2.0.0 · '+new Date().toLocaleString('ko-KR',{timeZone:'Asia/Seoul'})+' KST',
+    summary=['여명 v2.1.0 · '+new Date().toLocaleString('ko-KR',{timeZone:'Asia/Seoul'})+' KST',
       '캐시 · '+cache.title,'Drive · '+drive.title,drive.detail,'회원 자료 쓰기 없음'].join('\n');
     byId('report').textContent=summary;byId('out').hidden=false;copy.hidden=false;copy.textContent='결과 복사';
   }catch{
