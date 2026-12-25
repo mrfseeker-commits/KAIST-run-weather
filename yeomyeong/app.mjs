@@ -267,11 +267,10 @@ function backgroundPrompt(scene){
   const place=scene.trim();
   if(!place)return '';
   return [
-    '첨부한 단체사진에서 배경만 바꿔 주세요.',
-    '원하는 배경은 다음과 같습니다. '+place,
-    '원본의 모든 인물을 머리카락 끝부터 신발까지 정밀하게 마스킹하고, 인물 영역의 원본 픽셀을 그대로 합성해 주세요. 인물을 새로 그리거나 보정하지 마세요.',
-    '인원수, 얼굴과 표정, 피부색, 머리 모양, 체형, 자세, 손발, 옷과 로고, 모자와 소지품, 각 사람의 크기와 위치, 앞뒤 순서와 간격을 모두 유지해 주세요.',
-    '원본의 화면 비율과 구도를 유지하고 사람을 추가하거나 잘라내지 마세요. 인물의 조명에 맞춰 배경의 빛과 원근감, 바닥 그림자만 자연스럽게 조정해 주세요. 인물 위로 배경이 겹치지 않게 하고, 새 글자나 장식은 넣지 마세요.'
+    '첨부한 단체사진을 다음 장면에서 다 함께 기념사진을 찍은 것처럼 자연스럽게 만들어 주세요.',
+    '“'+place+'”',
+    '인원수와 전체 구도는 유지하고, 각자의 얼굴과 표정, 체형, 옷차림은 원래 모습이 잘 드러나게 살려 주세요.',
+    '주변 빛이 얼굴과 옷에도 자연스럽게 비치도록 밝기와 색감을 조절하고, 발밑 그림자와 원근감도 장면에 맞춰 주세요.'
   ].join('\n');
 }
 function backgroundScreen(){
@@ -330,7 +329,7 @@ function backgroundScreen(){
   }
   scene.oninput=update;update();
   view('ChatGPT 배경 편집 준비',top,label,scene,presets,details,share,controls,status,how,open,
-    paragraph('편집본을 저장한 뒤 이 화면으로 돌아오세요. 인물의 얼굴과 복장이 원본과 같은지 확인하고 추가하세요.','sceneInfo'),add);
+    paragraph('편집본을 저장한 뒤 이 화면으로 돌아오세요. 각자의 모습이 잘 살아 있고 배경과 자연스럽게 어울리는지 확인한 뒤 추가하세요.','sceneInfo'),add);
   // Encode before the tap. Some browsers require the share call in the same gesture.
   image.toBlob(blob=>{
     if(!scene.isConnected)return;
