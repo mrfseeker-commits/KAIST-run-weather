@@ -87,7 +87,7 @@ function render(){
   $('count').textContent=n+'명';$('total').querySelector('b').textContent=String(n);
   $('copy').disabled=!n||busy||copying;
   $('reset').disabled=!(selected||n||manual.value)||busy;
-  for(const id of ['take','pick','manage','add','setup','manual'])$(id).disabled=busy||loading;
+  for(const id of ['pick','manage','add','setup','manual'])$(id).disabled=busy||loading;
   $('warn').textContent=missing?'이름을 확인하지 않은 '+missing+'명은 복사에서 빠집니다.':faces.length?'이름과 촬영자 참석 여부를 확인하고 복사하세요.':'';
   const kind=$('fmt').value;
   let out=list.map((a,i)=>((!i)?'':kind==='comma'?', ':(kind==='plain'||i%5!==0)?' ':'\n')+a).join('');
@@ -223,15 +223,13 @@ async function choose(file){
   finally{busy=false;render()}
   if(done)await analyze();
 }
-for(const [b,id] of [['take','rear'],['pick','library']]){
-  $(b).onclick=()=>$(id).click();
-  $(id).onchange=e=>{
-    const file=e.target.files[0];e.target.value='';
-    if(!file)return;
-    if(faces.length)confirmChange('사진 바꾸기','사진에서 확인한 이름은 새로 분석합니다. 따로 추가한 이름은 남습니다.',()=>{sheet.close();choose(file)},'사진 바꾸기');
-    else choose(file);
-  };
-}
+$('pick').onclick=()=>$('library').click();
+$('library').onchange=e=>{
+  const file=e.target.files[0];e.target.value='';
+  if(!file)return;
+  if(faces.length)confirmChange('사진 바꾸기','사진에서 확인한 이름은 새로 분석합니다. 따로 추가한 이름은 남습니다.',()=>{sheet.close();choose(file)},'사진 바꾸기');
+  else choose(file);
+};
 function importScreen(backup=false){
   const file=field(backup?'회원 백업 선택':'등록 파일 선택','','file');
   const code=field(backup?'백업 비밀번호':'등록 코드 붙여넣기','','password');
