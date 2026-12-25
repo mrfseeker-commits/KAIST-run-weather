@@ -2,9 +2,7 @@
 # Isolated checkout only. No publisher, real Drive, OAuth or user data.
 set -euo pipefail
 cd "$(dirname "$0")"
-if [[ -f team/run.mjs ]]; then
-  node team/run.mjs test --source="$GITHUB_WORKSPACE"
-fi
+node team/run.mjs test --source="$GITHUB_WORKSPACE"
 
 python3 -m venv .venv
 .venv/bin/pip --disable-pip-version-check install -q 'onnx==1.18.0'
@@ -34,6 +32,4 @@ for item in json.loads((folder / 'photos.json').read_text()):
     (folder / item['file']).write_bytes(data)
     print('Public fixture verified', item['file'], len(data))
 PY
-if [[ -f lab.mjs ]]; then
-  node runner.mjs
-fi
+node runner.mjs
