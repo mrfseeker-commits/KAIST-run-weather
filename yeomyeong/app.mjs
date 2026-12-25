@@ -542,6 +542,7 @@ function cafeState(message){
   $('whoBox').hidden=$('reviewCafe').hidden=!logged;
   $('connectCafe').hidden=logged;
   $('connectCafe').textContent=signing?'로그인 취소':'네이버 로그인';
+  $('connectCafe').setAttribute('aria-label',$('connectCafe').textContent);
   $('who').textContent=logged?operator.user:'';
   $('cafeInfo').textContent=message||(logged?'제목과 사진 한 장, 참가자 명단을 확인한 후 게시할 수 있습니다.':'로그인만으로는 게시되지 않습니다.');
 }
@@ -644,11 +645,10 @@ $('reviewCafe').onclick=async()=>{
     });
     publish.disabled=true;flag.onchange=()=>{publish.disabled=!flag.checked||spent};
     view('게시 전 최종 확인',el('strong','대전여명달리기 › 훈련 일지','targetBoard'),
-      paragraph('네이버 계정 '+account.user+'\n멤버 공개 · 검색 및 스크랩 비허용','info confirmPost'),
+      paragraph('작성자  '+account.user+'\n멤버 공개 · 검색 및 스크랩 비허용','info confirmPost'),
       el('strong',title),preview,el('div',body,'confirmPost'),
-      paragraph('사진 1장과 위 글을 게시합니다. 사진 위치는 네이버에서 정합니다.','cafeMeta'),
+      paragraph('사진 1장과 위 글을 게시합니다. 사진 위치는 네이버에서 정합니다. 3분이 지나면 다시 확인해 주세요.','cafeMeta'),
       agree,publish,btn('수정하러 돌아가기',()=>sheet.close(),'light'));
-    // Do not leave a large JPEG in a closed dialog or a stale confirmation on back/forward.
   }catch(e){
     if(!sheet.open||!panel.contains(waiting))return;
     if(e.message.includes('로그인'))disconnect('네이버에 다시 로그인해 주세요.');

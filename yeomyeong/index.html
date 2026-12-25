@@ -7,7 +7,6 @@
 <meta name="referrer" content="no-referrer">
 <meta name="robots" content="noindex,nofollow">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' blob: data:; connect-src 'self' https://script.google.com/macros/s/AKfycbxjTvqZcJZa2EdnXAHi4L1ehu8oKwBDt0LlmHIhMjZbmXnsZdkr8iNS4QUOGh0eVpbm/exec https://script.googleusercontent.com; worker-src 'self' blob:">
-<meta name="referrer" content="no-referrer">
 <title>여명달리기 · 훈련 출석 등록 도우미</title>
 <link rel="manifest" href="app.webmanifest">
 <link rel="icon" href="icon192.png?v=ym3" type="image/png" sizes="192x192">
@@ -56,7 +55,7 @@
 <div id="extras" class="chips"></div>
 </div>
 <section class="block" id="reviewMemo">
-<h2><label for="story">훈련 후기 <small>선택</small></label></h2>
+<h2><label for="story">훈련 후기 <small>(선택)</small></label></h2>
 <textarea id="story" rows="3" maxlength="4000" autocomplete="off" placeholder="오늘의 코스, 페이스, 함께 나눈 이야기 등을 적어 주세요."></textarea>
 </section>
 <div class="block" id="preview">
@@ -76,7 +75,7 @@
 <div class="between"><h2>여명 카페에 올리기</h2><a class="boardLink" href="https://cafe.naver.com/f-e/cafes/30488045/menus/17?viewType=L" target="_blank" rel="noopener noreferrer">훈련 일지 ↗</a></div>
 <p class="cafeMeta">카페 멤버 공개 · 네이버 검색 비허용</p>
 <div class="between" id="whoBox" hidden><strong id="who"></strong><button id="disconnect" class="small light">로그아웃</button></div>
-<button id="connectCafe" class="loginBtn">네이버 로그인</button>
+<button id="connectCafe" class="loginBtn" aria-label="네이버 로그인">네이버 로그인</button>
 <button id="reviewCafe" class="primary" hidden>게시 전 최종 확인</button>
 <p id="cafeInfo" role="status">본인 계정으로 로그인한 뒤 사진과 글을 확인하세요. 로그인만으로 게시되지 않습니다.</p>
 </section>
@@ -91,5 +90,5 @@
 <footer><div><div id="total">총 <b>0</b>명</div><button id="copy" class="primary" disabled><svg><use href="#copyIcon"/></svg>후기 전체 복사</button></div></footer>
 <dialog id="sheet" aria-labelledby="title"><div class="between"><h2 id="title"></h2><button id="close" aria-label="닫기" class="light small">닫기</button></div><div id="panel"></div></dialog>
 <div id="toast" role="status" hidden></div>
-<script type="module" src="./app.mjs?v=ym6"></script>
+<script type="module" src="./app.mjs?v=ym7"></script>
 </body></html>
