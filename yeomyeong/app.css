@@ -3,10 +3,10 @@
 [hidden],.defs{display:none!important}
 body{margin:0;background:var(--paper);color:var(--ink);font:16px/1.5 -apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Noto Sans KR","Malgun Gothic",sans-serif;letter-spacing:-.035em;word-break:keep-all;overflow-wrap:anywhere}
 header,main,footer>div{max-width:570px;margin:auto;padding:0 16px}
-header,.brand,.row,.between,footer>div,.privacy,#setupBar,.entry,.sampleRow{display:flex;align-items:center;gap:9px}
+header,.row,.between,footer>div,.privacy,#setupBar,.entry,.sampleRow{display:flex;align-items:center;gap:9px}
 header,.between,footer>div,#setupBar,.sampleRow{justify-content:space-between}
-header{padding-top:calc(14px + env(safe-area-inset-top));padding-bottom:13px}
-.brand{font-size:20px;font-weight:900;letter-spacing:-.06em}
+header{padding-top:calc(8px + env(safe-area-inset-top));padding-bottom:8px}
+.brand{display:block;width:clamp(104px,30vw,120px);height:auto;margin-left:-6px}
 main{padding-bottom:calc(118px + env(safe-area-inset-bottom))}
 button,input,select,textarea{font:inherit;color:inherit;letter-spacing:inherit;min-width:0}
 button,select,summary{cursor:pointer;touch-action:manipulation}
@@ -88,4 +88,4 @@ body:has(dialog[open]){overflow:hidden}
 #toast{position:fixed;bottom:calc(90px + env(safe-area-inset-bottom));width:max-content;max-width:90%;left:50%;transform:translateX(-50%);background:#113932;color:white;font-weight:650;border-radius:16px;padding:12px 18px;z-index:10;box-shadow:0 3px 14px #213b3930}
 .foot{text-align:center;font-size:12px;padding:10px 0}
 @media(min-width:600px){dialog{margin:auto;border-radius:24px;max-height:88dvh}#hero{padding-top:28px}}
-@media(max-width:360px){main,header,footer>div{padding-inline:12px}.block{padding:12px}#hero{padding-top:14px}h1{font-size:26px}.brand{font-size:18px}#preview h2{font-size:17px}.privacy{font-size:11px}}
+@media(max-width:360px){main,header,footer>div{padding-inline:12px}.block{padding:12px}#hero{padding-top:14px}h1{font-size:26px}#preview h2{font-size:17px}.privacy{font-size:11px}}
