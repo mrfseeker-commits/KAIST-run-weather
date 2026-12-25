@@ -66,7 +66,7 @@ function verified(raw) {
 function pack(g){
   return verified({version:1,model:MODEL,members:g?.members});
 }
-function gallery(raw) {
+export function gallery(raw) {
   const base=verified(raw),references=Object.create(null),samples=Object.create(null),choices=[];
   for(const p of base.members){
     choices.push(p.name);
@@ -265,4 +265,7 @@ export async function saveVault(g) {
 }
 export async function wipeVault(){
   await access('wipe');revision=null;
+}
+export async function assertVaultCurrent(){
+  check(((await access('load'))?.rev??null)===revision,'다른 탭에서 회원 자료가 변경됐습니다. 새로고침 후 다시 시도하세요.');
 }

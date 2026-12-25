@@ -1,7 +1,10 @@
-import * as V from './vault.mjs';
+import * as V from './vault.mjs?v=ym8';
 import * as P from './pack.mjs';
 import {detectFaces,matchFaces} from './core.mjs';
 import {loginCafe,callCafe} from './cafe-auth.mjs';
+import * as Drive from './drive.mjs';
+import {reconcile} from './sync.mjs';
+import {sameGallery} from './merge.mjs';
 const $=id=>document.getElementById(id), sheet=$('sheet'), panel=$('panel'), image=$('frame'), manual=$('manual');
 let gallery=V.createGallery(),ready=false,faces=[],extras=[],busy=false,engine,timeout,copying=false,selected=false,loading=true;
 const neat=n=>String(n).normalize('NFC').trim().replace(/\s+/gu,' ');
@@ -55,7 +58,11 @@ function action(label,run,cls='primary'){
 function confirmChange(title,text,fn,label='삭제'){
   view(title,paragraph(text,'info'),group(btn('취소',()=>sheet.close(),'light'),action(label,fn,'danger')));
 }
-async function save(next){gallery=await V.saveVault(next);render()}
+async function save(next){
+  if(applying)throw Error('동기화 자료를 반영 중입니다. 잠시 후 다시 저장해 주세요.');
+  gallery=await V.saveVault(next);render();
+  if(link){syncMessage('기기에 저장됨 · 동기화 대기');scheduleSync(1800)}
+}
 function badge(){
   $('badge').textContent=ready?'얼굴 등록 '+countFaces()+'명 · 회원 '+gallery.choices.length+'명':'훈련 후기와 참가자 명단 만들기';
   $('setupBar').hidden=loading||ready;
@@ -146,7 +153,7 @@ function edit(i){
       const n=validated(),total=gallery.samples[n]||0;
       const agree=checkLabel('본인에게 얼굴 인식 등록 동의를 받았고, 사진과 이름이 일치합니다.');
       view('얼굴 '+(total?'보강':'등록'),portrait(f),el('strong',n+'  ·  기존 '+total+'건'),
-      paragraph('이 휴대폰에 얼굴 특징값을 저장합니다. 다른 날 밝게 찍힌 사진을 3~5장 정도 모아 두세요.','info'),agree,
+      paragraph('얼굴 특징값을 저장합니다. '+(link?'개인 드라이브에도 암호화해 반영합니다. ':'')+'다른 날 밝게 찍힌 사진을 3~5장 정도 모아 두세요.','info'),agree,
       action('확인하고 저장',async()=>{
         if(!agree.firstChild.checked)throw Error('등록 동의와 이름을 확인해 주세요.');
         await save(V.addSample(gallery,n,f.vec));set(n);notice(n+' 회원의 등록 자료를 저장했습니다.');
@@ -246,6 +253,9 @@ $('library').onchange=e=>{
   else choose(file);
 };
 function importScreen(backup=false){
+  if(link||linkError){
+    view('회원 자료 교체',paragraph('먼저 이 기기의 동기화 연결을 해제해 주세요. 복원한 자료가 다른 기기에 섞이는 것을 방지합니다.','info'),btn('내 기기 동기화',syncScreen));return;
+  }
   const file=field(backup?'회원 백업 선택':'등록 파일 선택','','file');
   const code=field(backup?'백업 비밀번호':'등록 코드 붙여넣기','','password');
   const codeFile=field('코드 파일 선택','','file');
@@ -272,6 +282,7 @@ function importScreen(backup=false){
         const {gallery:g,assets}=await P.importPack(fileData,code.value);
         await P.saveAssets(assets);next=g;
       }
+      await Drive.assertLinkCurrent();
       gallery=await V.saveVault(next);ready=await P.hasAssets();
       code.value='';sheet.close();
       for(const f of faces)if(!f.manual&&!f.skip)f.name='';
@@ -302,7 +313,7 @@ function member(name){
   const rows=specs.map((s,i)=>{
     const row=el('div','','sampleRow');
     const text=s.base?'기본 등록 묶음 · '+s.count+'건':s.date+' 등록 · '+(i+1)+'번';
-    row.append(el('span',text),btn('삭제',()=>confirmChange('얼굴 자료 삭제',name+' 회원의 '+text+'을 지웁니다.',async()=>{
+    row.append(el('span',text),btn('삭제',()=>confirmChange('얼굴 자료 삭제',name+' 회원의 '+text+'을 지웁니다.'+deletionNote(),async()=>{
       await save(V.removeSample(gallery,name,s.id));member(name)
     }),'small danger'));
     return row;
@@ -314,7 +325,7 @@ function member(name){
     extras=extras.map(x=>x===name?n:x);for(const f of faces)if(f.name===name)f.name=n;
     render();members();
   },'light'),paragraph('얼굴 등록 '+(gallery.samples[name]||0)+'건 · 보강은 오늘 사진에서 해당 얼굴을 누르세요.','info'),
-  ...rows,btn('회원 삭제',()=>confirmChange('회원 삭제',name+' 회원의 이름과 얼굴 자료를 이 브라우저에서 지웁니다. 별도로 보관한 백업이나 다른 기기에는 남습니다.',async()=>{
+  ...rows,btn('회원 삭제',()=>confirmChange('회원 삭제',name+' 회원의 이름과 얼굴 자료를 지웁니다.'+deletionNote(),async()=>{
     await save(V.removeMember(gallery,name));for(const f of faces)if(f.name===name)f.name='';
     extras=extras.filter(n=>n!==name);render();members();
   }),'danger'),btn('회원 목록',members,'light'));
@@ -332,17 +343,129 @@ function members(){
   const bar=el('div','','row');bar.append(a,add);
   const stat=paragraph('회원 '+gallery.choices.length+'명 · 얼굴 등록 '+countFaces()+'명\n이름 옆 숫자는 얼굴 자료 수입니다.','info');
   stat.style.whiteSpace='pre-line';
-  const wipe=btn('이 기기의 자료 삭제',()=>confirmChange('기기 자료 삭제','이 기기의 등록 정보와 얼굴 인식 파일, 오늘 명단을 모두 지웁니다. 다시 쓰려면 등록 파일과 코드가 필요합니다.',async()=>{
+  const wipe=btn('이 기기의 자료 삭제',()=>confirmChange('기기 자료 삭제','개인 동기화 연결과 이 기기의 회원 자료, 인식 파일, 오늘 명단을 지웁니다. Drive 사본은 유지됩니다. 동기화 전인 변경 내용은 사라집니다.',async()=>{
+    await unlink();
     await V.wipeVault();gallery=V.createGallery();ready=false;clearToday();
     await P.eraseAssets();sheet.close();location.reload();
   }),'text');
-  view('회원 관리',stat,bar,chips,
+  view('회원 관리',stat,...(ready||link||linkError?[btn('내 기기 동기화',syncScreen,'light')]:[]),bar,chips,
     paragraph('신입은 이름만 먼저 저장해도 됩니다. 얼굴 등록은 오늘 사진에서 해당 회원을 누르고 동의를 확인하세요.'),
     btn(ready?'처음 받은 파일로 다시 설정':'얼굴 인식 설정',()=>importScreen(),ready?'light':'primary'),
     ...(ready?[group(btn('백업 만들기',exportScreen),btn('백업 복원',()=>importScreen(true),'light'))]:[]),
-    paragraph('이 기기에만 저장됩니다. 다른 운영진과 자동으로 동기화되지 않습니다.'),wipe);
+    paragraph(link?'내 기기끼리만 회원 자료를 동기화합니다. 운영진용 백업에는 연결 정보가 포함되지 않습니다.':'기본 저장 위치는 이 기기입니다. 운영진에게는 백업과 비밀번호만 따로 전달하세요.'),wipe);
 }
 $('manage').onclick=members;$('setup').onclick=()=>importScreen();
+let link=null,linkError='',knownRev='',syncJob=null,applying=false,syncTimer;
+let syncText='이 기기는 연결되지 않았습니다.',syncProblem=false;
+const deletionNote=()=>link?' 동기화하면 Drive와 연결한 다른 기기에서도 삭제됩니다. 이전 버전이나 별도 백업에는 남을 수 있습니다.':' 별도 백업과 다른 기기에는 남습니다.';
+function syncMessage(msg,problem=false){
+  syncText=msg;syncProblem=problem;
+  const b=$('syncStatus');
+  b.hidden=!link&&!linkError;b.classList.toggle('issue',problem);
+  b.textContent=problem?'동기화 확인 필요 ›':msg+' ›';
+  const status=panel.querySelector('[data-sync]');
+  if(status){status.textContent=msg;status.className=problem?'error':'info'}
+}
+const exclusive=fn=>navigator.locks?navigator.locks.request('ym-personal-sync',fn):fn();
+async function unlink(){
+  if(syncJob)throw Error('동기화가 끝난 뒤 다시 시도해 주세요.');
+  clearTimeout(syncTimer);
+  await exclusive(async()=>{
+    await Drive.clearLink();
+    link=null;knownRev='';linkError='';
+    syncMessage('이 기기는 연결되지 않았습니다.');
+  });
+}
+function scheduleSync(ms=350){
+  if(!link||!ready)return;
+  clearTimeout(syncTimer);
+  syncTimer=setTimeout(()=>runSync().catch(()=>{}),ms);
+}
+function runSync(candidate=link,preferRemote=false,full=false){
+  if(syncJob)return syncJob;
+  if(!candidate||!ready)return Promise.reject(Error('먼저 이 기기에서 얼굴 인식을 설정하세요.'));
+  clearTimeout(syncTimer);
+  syncMessage('Drive와 동기화 중…');
+  syncJob=exclusive(async()=>{
+    await Drive.assertLinkCurrent();
+    await V.assertVaultCurrent();
+    const local=gallery;
+    const result=await reconcile({
+      link:candidate,local,known:full?'':knownRev,preferRemote,stillCurrent:()=>local===gallery,
+      cloud:{download:Drive.download,upload:async(...args)=>{
+        await Drive.assertLinkCurrent();
+        await V.assertVaultCurrent();
+        if(local!==gallery)throw Object.assign(Error('새 변경을 확인하고 있습니다.'),{code:'stale'});
+        applying=true;
+        return Drive.upload(...args);
+      }}
+    });
+    applying=true;
+    if(local!==gallery)throw Object.assign(Error('새 변경을 확인하고 있습니다.'),{code:'stale'});
+    await Drive.assertLinkCurrent();
+    await V.assertVaultCurrent();
+    const {merged,rev}=result;
+    const changed=!sameGallery(merged,local);
+    if(changed){
+      // Never rewrite the in-progress attendance draft or the names chosen in it.
+      gallery=await V.saveVault(merged);
+      badge();quick();
+      if(!sheet.open)notice('회원 자료를 갱신했습니다. 작성 중인 명단은 그대로 유지했습니다.');
+    }
+    if(!link||!sameGallery(merged,candidate.base)){
+      const next={...candidate,base:merged};
+      await Drive.saveLink(next);link=next;
+    }
+    knownRev=rev;
+    const time=new Date().toLocaleTimeString('ko-KR',{hour:'2-digit',minute:'2-digit'});
+    syncMessage('동기화 완료 · '+time);
+  }).catch(e=>{
+    if(e.code==='stale'&&link){syncMessage('새 변경 반영 대기');scheduleSync(800)}
+    else syncMessage(/[가-힣]/.test(e.message)?e.message:'연결하지 못했습니다. 다시 시도해 주세요.',true);
+    throw Error(syncText);
+  }).finally(()=>{syncJob=null;applying=false});
+  return syncJob;
+}
+function syncScreen(){
+  const stat=paragraph(syncText,syncProblem?'error':'info');stat.dataset.sync='true';stat.setAttribute('role','status');
+  const about=paragraph('이름과 얼굴 특징값을 기기에서 암호화해 비공개 Google Drive에 저장합니다. 원본 사진, 오늘의 참석자 명단, 후기, 로그인 정보는 동기화하지 않습니다.');
+  const back=btn('회원 관리',members,'light');
+  if(link||linkError){
+    const remove=btn('이 기기 연결 해제',()=>confirmChange('동기화 연결 해제','이 기기와 Drive에 저장된 자료는 유지됩니다. 아직 동기화하지 못한 변경은 이 기기에만 남습니다.',async()=>{
+      await unlink();members();notice('이 기기의 연결을 해제했습니다.');
+    },'연결 해제'),'danger');
+    const run=action('지금 동기화',async()=>{
+      await runSync(link,false,true);syncScreen();
+    });
+    view('내 기기 동기화',stat,paragraph('회원 '+gallery.choices.length+'명 · 얼굴 등록 '+countFaces()+'명'),
+      ...(link?[run]:[]),paragraph('앱을 열거나 화면으로 돌아올 때, 회원 자료를 저장한 뒤, 사용 중 5분마다 확인합니다. 앱을 닫기 전에 완료 표시를 확인하세요.'),about,
+      paragraph('두 기기에서 수정과 삭제가 겹치면 자동으로 합치지 않습니다. 각 기기에서 먼저 백업한 뒤 충돌한 이름이나 얼굴 자료를 맞추고 다시 시도하세요.'),remove,back);
+    return;
+  }
+  const file=field('개인 연결 파일 선택','','file');
+  file.accept='.txt,text/plain';
+  const choice=el('select');choice.setAttribute('aria-label','처음 연결할 때');
+  choice.append(new Option('기존 자료와 합치기','merge'),new Option('새 기기 · Drive 자료로 교체','receive'));
+  const replace=checkLabel('이 기기의 회원 자료를 Drive 자료로 교체합니다.');
+  replace.hidden=true;choice.onchange=()=>{replace.hidden=choice.value!=='receive';replace.firstChild.checked=false};
+  view('내 기기 동기화',about,paragraph('개인용 Yeomyeong_Sync.txt를 선택하세요. 이 파일을 가진 사람은 회원 자료를 읽고 바꿀 수 있으니 운영진에게 전달하지 마세요.','info'),
+    file,choice,paragraph('이미 보강한 기기끼리는 합치세요. 처음 합칠 때는 이전에 삭제한 항목이 되살아날 수 있습니다. 새 기기는 첫 기기에서 동기화를 마친 후 ‘Drive 자료로 교체’를 선택하세요.'),
+    replace,action('동기화 연결',async b=>{
+      const f=file.files[0],receive=choice.value==='receive';
+      if(!f||f.size>200)throw Error('개인 연결 파일을 선택하세요.');
+      if(receive&&!replace.firstChild.checked)throw Error('이 기기 자료의 교체 여부를 확인하세요.');
+      b.textContent='연결 중…';
+      try{
+        const candidate=await Drive.pair(await f.text());
+        await runSync({...candidate,base:null},receive,true);
+        file.value='';syncScreen();
+      }finally{b.textContent='동기화 연결'}
+    }),back);
+}
+$('syncStatus').onclick=syncScreen;
+window.addEventListener('online',()=>scheduleSync());
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)scheduleSync()});
+setInterval(()=>{if(!document.hidden)scheduleSync()},300000);
 // The forecast homepage moves on to tomorrow at 07:00. A training recap stays on its Korean calendar date.
 function koreaDate(now=Date.now()){
   return new Date(now+9*3600000).toISOString().slice(0,10);
@@ -524,6 +647,13 @@ async function start(){
   try{
     const g=await V.loadVault();if(g)gallery=g;
     ready=!!g&&await P.hasAssets();
+    try{
+      link=await Drive.loadLink();
+      if(link){
+        syncMessage(ready?'동기화 준비 중…':'이 기기의 인식 파일을 확인하세요.',!ready);
+        scheduleSync(50);
+      }
+    }catch(e){linkError=e.message;syncMessage(linkError,true)}
   }catch(e){$('status').textContent=e.message}
   finally{loading=false;render()}
   if('serviceWorker' in navigator){

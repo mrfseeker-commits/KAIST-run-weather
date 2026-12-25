@@ -6,12 +6,12 @@
 <meta name="theme-color" content="#f6f7f3">
 <meta name="referrer" content="no-referrer">
 <meta name="robots" content="noindex,nofollow">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' blob: data:; connect-src 'self' https://script.google.com/macros/s/AKfycbxjTvqZcJZa2EdnXAHi4L1ehu8oKwBDt0LlmHIhMjZbmXnsZdkr8iNS4QUOGh0eVpbm/exec https://script.googleusercontent.com; worker-src 'self' blob:">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' blob: data:; connect-src 'self' https://script.google.com/macros/s/AKfycbxjTvqZcJZa2EdnXAHi4L1ehu8oKwBDt0LlmHIhMjZbmXnsZdkr8iNS4QUOGh0eVpbm/exec https://script.google.com/macros/s/AKfycbye4Jz02SuQeelfKS0Z4MClPVUCghOgt2tqgygUS8ChN3iyhIzBxVTebAYXUo2v1qyJlg/exec https://script.googleusercontent.com; worker-src 'self' blob:">
 <title>여명달리기 · 훈련 출석 등록 도우미</title>
 <link rel="manifest" href="app.webmanifest">
 <link rel="icon" href="icon192.png?v=ym3" type="image/png" sizes="192x192">
 <link rel="apple-touch-icon" href="icon192.png?v=ym3" sizes="192x192">
-<link rel="stylesheet" href="app.css?v=ym6">
+<link rel="stylesheet" href="app.css?v=ym8">
 </head>
 <body>
 <svg class="defs" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
@@ -27,6 +27,7 @@
 <h1>훈련 출석 등록 도우미</h1>
 <div id="badge">회원 자료 확인 중</div>
 </section>
+<button id="syncStatus" class="small text" aria-live="polite" hidden></button>
 <section class="block" id="draft" aria-label="훈련 후기 작성">
 <div class="between"><h2><label for="training">훈련 제목</label></h2><button id="copyTitle" class="small" disabled>제목 복사</button></div>
 <textarea id="training" rows="1" maxlength="160" placeholder="훈련 제목을 입력하세요" autocomplete="off"></textarea>
@@ -79,16 +80,17 @@
 <button id="reviewCafe" class="primary" hidden>게시 전 최종 확인</button>
 <p id="cafeInfo" role="status">본인 계정으로 로그인한 뒤 사진과 글을 확인하세요. 로그인만으로 게시되지 않습니다.</p>
 </section>
-<div class="privacy"><svg><use href="#lock"/></svg><span>얼굴 분석과 회원 등록 자료는 기기에만 남습니다. 게시를 확정할 때만 사진 한 장과 글이 전용 중계 앱을 거쳐 네이버로 전송됩니다.</span></div>
+<div class="privacy"><svg><use href="#lock"/></svg><span>얼굴은 이 기기에서 분석합니다. 개인 동기화를 켜면 회원 이름과 얼굴 특징값을 암호화해 비공개 Drive에 저장합니다. 사진과 후기는 게시를 확정할 때만 전용 중계를 거쳐 네이버로 전송됩니다.</span></div>
 <details><summary>신입 등록과 운영진 공유 방법</summary>
 <p>처음 참여한 분은 명단에 이름만 입력하세요. 다음에도 검색하려면 회원 관리에서 이름을 저장하세요.</p>
 <p>얼굴 인식에 동의한 회원은 사진 속 번호를 누르고 이름을 확인한 뒤 ‘얼굴 등록’을 선택하세요. 다른 날의 선명한 사진을 3~5장 정도 모아 보세요. 한 장씩 확인한 자료만 반영됩니다.</p>
-<p>각 휴대폰에 따로 저장됩니다. 담당자 한 명이 회원 자료를 관리하고, 운영진은 최초 설정 후 최신 암호화 백업을 복원하면 됩니다. 복원은 현재 자료 전체를 교체합니다. 백업과 비밀번호는 따로 전달하세요.</p>
+<p>‘회원 관리 → 내 기기 동기화’에서 개인 PC와 휴대폰을 연결할 수 있습니다. 연결 파일은 본인만 보관하세요. 동기화는 앱이 열려 있을 때 작동합니다.</p>
+<p>운영진은 최초 설정 후 최신 암호화 백업을 복원하면 됩니다. 복원은 현재 자료 전체를 교체합니다. 백업과 비밀번호는 따로 전달하세요.</p>
 <p>휴대폰의 일반 브라우저를 이용하세요. 홈 화면에 추가해 두면 다시 열기 편합니다. 브라우저의 사이트 데이터를 삭제하면 등록 정보도 지워집니다.</p></details>
 <p class="foot" id="offline"></p>
 </main>
 <footer><div><div id="total">총 <b>0</b>명</div><button id="copy" class="primary" disabled><svg><use href="#copyIcon"/></svg>후기 전체 복사</button></div></footer>
 <dialog id="sheet" aria-labelledby="title"><div class="between"><h2 id="title"></h2><button id="close" aria-label="닫기" class="light small">닫기</button></div><div id="panel"></div></dialog>
 <div id="toast" role="status" hidden></div>
-<script type="module" src="./app.mjs?v=ym7"></script>
+<script type="module" src="./app.mjs?v=ym8"></script>
 </body></html>
