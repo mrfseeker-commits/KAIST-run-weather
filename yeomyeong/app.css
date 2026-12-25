@@ -23,14 +23,14 @@ button.primary{background:var(--green);color:white}
 #hero{position:relative;background:#ffe3ba url(sunrise.svg) center bottom/100% 100% no-repeat;border-radius:23px;overflow:hidden;padding:6% 0 0 6%;aspect-ratio:2.61}
 .day{font-size:clamp(12px,3.2vw,15px);font-weight:700;color:#5e5136}
 h1,h2,p{margin:0}
-h1{font-size:clamp(29px,8vw,43px);font-weight:900;letter-spacing:-.07em;line-height:1.3;margin:3px 0 5px}
+h1{font-size:clamp(18px,5.55vw,30px);font-weight:900;letter-spacing:-.065em;line-height:1.35;margin:4px 0 6px}
 h2{font-size:19px;letter-spacing:-.055em;font-weight:850}
 h2 span{color:var(--green);font-weight:750;margin-left:3px}
 #badge{font-size:clamp(12px,3.2vw,14px);font-weight:650}
 .pair{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 .pair button{padding-inline:6px}
 #pick{margin-top:12px;width:100%;min-height:55px;font-size:17px;border-radius:16px}
-#photo{position:relative;border-radius:18px;overflow:hidden;background:#122922}
+#photo{position:relative;border-radius:18px;overflow:hidden;background:#122922;margin-top:12px}
 #frame{display:block;width:100%;height:auto}
 #marks{position:absolute;inset:0}
 .pin{position:absolute;padding:0;min-height:23px;width:23px;color:white;background:var(--green);box-shadow:0 0 0 1px white,0 1px 5px #16373180;font-size:12px;transform:translate(-50%,-100%)!important}
@@ -61,7 +61,30 @@ textarea::placeholder,input::placeholder{color:#778781;font-weight:400;font-size
 .chips button{font-size:15px;min-height:40px;padding:7px 12px;max-width:100%}
 #quick{max-height:155px;overflow-y:auto}
 #extras button{border-radius:22px}
+#draft{padding:12px 16px 9px;margin-top:12px}
+#draft h2{font-size:17px}
+#training{resize:none;display:block;min-height:46px;padding:10px 11px;margin:9px 0;line-height:1.5;overflow:hidden;word-break:normal}
+.weatherLine{display:flex;gap:10px;align-items:center}
+.weatherLine label{font-weight:750;font-size:15px;white-space:nowrap}
+.weatherLine select{flex:0 0 auto;min-height:44px;padding:5px 10px}
+.degrees{display:flex;align-items:center;gap:2px;flex:1;min-width:0;padding:0 10px 0 0;border-radius:11px;border:1px solid var(--line);background:#f8faf8;color:var(--muted)}
+.degrees:focus-within{outline:3px solid #fac17b}
+.degrees #temp{font-weight:700;min-height:42px;padding:8px 4px 8px 11px;color:var(--ink);border:0;background:transparent;outline:0}
+.dataLine a,.dataLine button{font-size:13px;color:var(--muted);font-weight:600}
+.dataLine a{text-decoration:none;padding:8px 0}
+.dataLine button{min-height:37px}
+#feedState{font-size:13px;margin:0 0 6px;color:#885021}
+#feedState:empty,#postWeather:empty,#postHeading:empty{display:none}
+#trainingImage{max-width:100%;margin-bottom:8px}
 #preview{margin-top:12px}
+.paper{background:#f7f9f6;border:1px solid #e5ebe5;border-radius:13px;padding:15px;margin:12px 0;line-height:1.6;font-size:15px;word-break:normal}
+#postHeading{display:block;line-height:1.5;font-size:17px;overflow-wrap:anywhere}
+#postWeather{color:#45615a;font-size:14px;margin-top:4px}
+.photoSlot{display:flex;justify-content:center;align-items:center;gap:9px;margin:12px 0;border:1px dashed #b9cbc5;border-radius:9px;padding:10px 6px;color:var(--muted);font-size:13px;text-align:center;word-break:keep-all}
+#thumb{border-radius:6px;max-width:64px;max-height:52px;object-fit:contain}
+#out{white-space:pre-wrap;word-break:keep-all;user-select:text}
+#postCount{font-weight:750;margin-bottom:4px}
+#out:empty::before{content:'참가자를 추가하면 명단이 표시됩니다.';font-size:14px;color:var(--muted)}
 #warn{margin-top:9px}
 .privacy{justify-content:center;color:#58706a;margin:18px 0;font-size:12px;gap:5px}
 .privacy svg{width:15px;height:15px;flex-shrink:0}
@@ -88,4 +111,4 @@ body:has(dialog[open]){overflow:hidden}
 #toast{position:fixed;bottom:calc(90px + env(safe-area-inset-bottom));width:max-content;max-width:90%;left:50%;transform:translateX(-50%);background:#113932;color:white;font-weight:650;border-radius:16px;padding:12px 18px;z-index:10;box-shadow:0 3px 14px #213b3930}
 .foot{text-align:center;font-size:12px;padding:10px 0}
 @media(min-width:600px){dialog{margin:auto;border-radius:24px;max-height:88dvh}#hero{padding-top:28px}}
-@media(max-width:360px){main,header,footer>div{padding-inline:12px}.block{padding:12px}#hero{padding-top:14px}h1{font-size:26px}#preview h2{font-size:17px}.privacy{font-size:11px}}
+@media(max-width:360px){main,header,footer>div{padding-inline:12px}.block,#draft{padding:12px}#hero{padding-top:14px}#preview h2{font-size:17px}.privacy{font-size:11px}.weatherLine{gap:6px}.weatherLine select{padding:5px}.paper{padding:11px}#copy{font-size:16px;padding-inline:8px}#total{min-width:73px}}

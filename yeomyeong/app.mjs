@@ -56,7 +56,7 @@ function confirmChange(title,text,fn,label='삭제'){
 }
 async function save(next){gallery=await V.saveVault(next);render()}
 function badge(){
-  $('badge').textContent=ready?'얼굴 등록 '+countFaces()+'명 · 회원 '+gallery.choices.length+'명':'사진 한 장으로 출석 확인';
+  $('badge').textContent=ready?'얼굴 등록 '+countFaces()+'명 · 회원 '+gallery.choices.length+'명':'훈련 후기와 참가자 명단 만들기';
   $('setupBar').hidden=loading||ready;
   if(!ready&&selected)$('status').textContent='사진을 보며 직접 입력하거나, 등록 파일과 코드로 인식을 설정하세요.';
 }
@@ -85,14 +85,10 @@ function render(){
   });
   extras.forEach((a,i)=>$('extras').append(btn(a+'  ×',()=>editExtra(i))));
   $('count').textContent=n+'명';$('total').querySelector('b').textContent=String(n);
-  $('copy').disabled=!n||busy||copying;
   $('reset').disabled=!(selected||n||manual.value)||busy;
   for(const id of ['pick','manage','add','setup','manual'])$(id).disabled=busy||loading;
   $('warn').textContent=missing?'이름을 확인하지 않은 '+missing+'명은 복사에서 빠집니다.':faces.length?'이름과 촬영자 참석 여부를 확인하고 복사하세요.':'';
-  const kind=$('fmt').value;
-  let out=list.map((a,i)=>((!i)?'':kind==='comma'?', ':(kind==='plain'||i%5!==0)?' ':'\n')+a).join('');
-  if(n&&kind==='count')out='참석자 ('+n+'명)\n'+out;
-  $('out').value=out;$('out').rows=Math.max(2,out.split('\n').length);
+  renderPost();
   if(!busy&&ready&&selected&&faces.length)$('status').textContent='얼굴 '+faces.length+'명 · 이름 입력 '+faces.filter(x=>x.name).length+'명'+(missing?' · 확인 필요 '+missing+'명':'');
   quick();
 }
@@ -158,26 +154,40 @@ function edit(i){
     group(btn('이름 지우기',()=>set(''),'light'),btn('오늘 제외',()=>{f.name='';f.skip=true;sheet.close();render()},'danger')));
 }
 function clearToday(){
-  faces=[];extras=[];manual.value='';selected=false;image.width=1;image.height=1;$('status').textContent='';render();
+  faces=[];extras=[];manual.value='';selected=false;image.width=1;image.height=1;$('thumb').width=1;$('thumb').height=1;$('status').textContent='';render();
 }
 $('reset').onclick=()=>confirmChange('오늘 명단 초기화','현재 사진과 작성 중인 명단을 지웁니다. 등록한 회원 정보는 유지됩니다.',()=>{clearToday();sheet.close()},'초기화');
-async function copyList(){
+async function copyPart(part){
+  const post=currentPost(),value=post[part];
+  if(!value||copying)return;
+  const label={title:'제목',body:'본문',roster:'명단',all:'후기 전체'}[part];
+  copying=true;renderPost();
+  try{
+    await navigator.clipboard.writeText(value);
+    notice(label+' 복사 완료'+(part==='all'||part==='body'?' · 사진은 카페에서 첨부하세요.':''));
+  }catch{
+    const area=el('textarea');area.value=value;area.readOnly=true;area.rows=6;
+    view(label+' 복사',paragraph('내용을 길게 눌러 복사하세요.'),area);
+    area.focus();area.select();area.setSelectionRange(0,value.length);
+    try{if(document.execCommand('copy')){sheet.close();notice(label+' 복사 완료')}}catch{}
+  }finally{copying=false;renderPost()}
+}
+function requestCopy(part){
+  if(part==='title'){copyPart(part);return}
   if(!names().length||busy)return;
   if(manual.value.trim()){notice('입력 중인 이름을 먼저 추가하거나 지워 주세요.');manual.focus();return}
-  const output=$('out');let ok=false;
-  try{await navigator.clipboard.writeText(output.value);ok=true}catch{
-    output.focus();output.select();output.setSelectionRange(0,output.value.length);
-    try{ok=document.execCommand('copy')}catch{}
+  if(part!=='roster'&&$('temp').value.trim()&&readDegrees($('temp').value)===null){
+    notice('기온을 숫자로 수정하거나 비워 주세요.');$('temp').focus();return;
   }
-  notice(ok?names().length+'명 복사 완료 · 카페에 붙여넣으세요.':'명단을 길게 눌러 복사하세요.');
-}
-$('copy').onclick=()=>{
   const left=faces.filter(f=>!f.skip&&!f.name).length;
   if(left)view('확인할 얼굴이 '+left+'명 있어요',paragraph('이름이 있는 '+names().length+'명만 복사됩니다.','info'),
     btn('첫 번째 미확인 얼굴 보기',()=>edit(faces.findIndex(f=>!f.skip&&!f.name))),
-    btn('현재 명단만 복사',()=>{sheet.close();copyList()},'primary'));
-  else copyList();
-};
+    btn('현재 명단으로 복사',()=>{sheet.close();copyPart(part)},'primary'));
+  else copyPart(part);
+}
+for(const [id,part] of [['copyTitle','title'],['copyBody','body'],['copyRoster','roster'],['copy','all']]){
+  $(id).onclick=()=>requestCopy(part);
+}
 async function loadEngine(){
   if(engine)return engine;
   const assets=await P.loadAssets();
@@ -218,6 +228,9 @@ async function choose(file){
     const {width:w,height:h}=bitmap,scale=Math.min(1,2560/Math.max(w,h));
     image.width=Math.max(1,Math.round(w*scale));image.height=Math.max(1,Math.round(h*scale));
     image.getContext('2d',{willReadFrequently:true}).drawImage(bitmap,0,0,image.width,image.height);bitmap.close();
+    const thumb=$('thumb'),ratio=160/Math.max(image.width,image.height);
+    thumb.width=Math.max(1,Math.round(image.width*ratio));thumb.height=Math.max(1,Math.round(image.height*ratio));
+    thumb.getContext('2d').drawImage(image,0,0,thumb.width,thumb.height);
     selected=true;faces=[];done=true;
   }catch{notice('사진을 열 수 없습니다. JPG 또는 PNG 사진을 선택해 주세요.');$('status').textContent=''}
   finally{busy=false;render()}
@@ -328,10 +341,158 @@ function members(){
     paragraph('이 기기에만 저장됩니다. 다른 운영진과 자동으로 동기화되지 않습니다.'),wipe);
 }
 $('manage').onclick=members;$('setup').onclick=()=>importScreen();
-function day(){
-  $('day').textContent=new Intl.DateTimeFormat('ko-KR',{month:'long',day:'numeric',weekday:'long',timeZone:'Asia/Seoul'}).format(new Date());
+// The forecast homepage moves on to tomorrow at 07:00. A training recap stays on its Korean calendar date.
+function koreaDate(now=Date.now()){
+  return new Date(now+9*3600000).toISOString().slice(0,10);
 }
-day();document.addEventListener('visibilitychange',day);
+function datePrefix(iso){
+  const d=new Date(iso+'T00:00:00Z');
+  return (d.getUTCMonth()+1)+'/'+d.getUTCDate()+'('+'일월화수목금토'[d.getUTCDay()]+')';
+}
+function trainingFor(data,iso){
+  const item=Array.isArray(data?.schedule)?data.schedule.find(d=>d?.date===iso):null;
+  const title=typeof item?.training==='string'?item.training.trim().replace(/\s+/g,' ').replace(
+    /\b(\d+)\s*m\s*[x×]\s*(\d+)\s*sets?\b/gi,(_,meters,n)=>Number(meters).toLocaleString('ko-KR')+'m × '+n+'세트'):'';
+  const path=item?.image_path;
+  return {title:title?datePrefix(iso)+' '+title:'',image:!title&&typeof path==='string'&&/^assets\/training\/current\/[a-z]+\.webp$/.test(path)?path:''};
+}
+function degreesFor(data,iso){
+  const k=iso.replaceAll('-',''),same=data?.forecasts?.[k];
+  const rows=same?.target_date===k?same.rows:data?.target_date===k?data.rows:null;
+  const out={};
+  if(Array.isArray(rows))for(const r of rows){
+    if(/^0[4-8]:00$/.test(r?.time)&&Number.isFinite(r.temp)&&Math.abs(r.temp)<=60)out[r.time]=r.temp;
+  }
+  return out;
+}
+function readDegrees(raw){
+  const text=raw.normalize('NFKC').trim().replace(/−/g,'-').replace(/\s*(?:°\s*c?|도)$/i,'').trim().replace(',','.');
+  return /^[+-]?\d{1,2}(?:\.\d{1,2})?$/.test(text)&&Math.abs(Number(text))<=60?Number(text):null;
+}
+function composeReview(rawTitle,rawTemp,hour,list,format){
+  const title=rawTitle.trim().replace(/\s+/g,' ');
+  const temperature=readDegrees(rawTemp);
+  const weather=temperature===null?'':'기온 '+temperature+'℃'+(hour==='manual'?'':' ('+hour.slice(0,2)+'시 예보)');
+  const count=list.length?'참가자 '+list.length+'명':'';
+  const line=list.map((a,i)=>(!i?'':format==='comma'?', ':format==='plain'||i%5?' ':'\n')+a).join('');
+  const participants=[count,line].filter(Boolean).join('\n');
+  const body=[weather,participants].filter(Boolean).join('\n\n');
+  const all=[title,body].filter(Boolean).join('\n\n');
+  return {title,weather,count,line,roster:format==='count'?participants:line,body,all};
+}
+// Only the public schedule and forecasts may enter this cache. Never store the user's draft or names here.
+const publicDayKey='ym-review-public-defaults-1';
+const training=$('training'),temp=$('temp'),hour=$('hour');
+let postDay=koreaDate(),snapshot={day:postDay,training:null,degrees:{}},requestID=0,lastLoad=0;
+let editedTitle=false,fetching=false,savedTitle=false,savedWeather=false;
+function currentPost(){return composeReview(training.value,temp.value,hour.value,names(),$('fmt').value)}
+function renderPost(){
+  const p=currentPost();
+  $('postHeading').textContent=p.title;$('postWeather').textContent=p.weather;
+  $('postCount').textContent=p.count;$('out').textContent=p.line;
+  $('thumb').hidden=!selected;
+  const blocked=!p.count||busy||copying;
+  $('copyTitle').disabled=!p.title||copying;
+  $('copyBody').disabled=blocked;$('copyRoster').disabled=blocked;
+  $('copy').disabled=blocked||!p.title;
+}
+function sizeTitle(){
+  training.style.height='auto';
+  training.style.height=(training.scrollHeight+2)+'px';
+}
+function updateInfo(){
+  const warn=[],changed=postDay!==koreaDate();
+  $('day').textContent=new Intl.DateTimeFormat('ko-KR',{month:'long',day:'numeric',weekday:'long',timeZone:'Asia/Seoul'}).format(new Date(postDay+'T00:00:00Z'));
+  $('refreshDraft').disabled=fetching;
+  $('refreshDraft').textContent=fetching?'불러오는 중…':changed?'오늘로 변경':'다시 불러오기';
+  if(changed)warn.push(datePrefix(postDay)+' 후기 작성 중입니다.');
+  if(!fetching&&!training.value.trim())warn.push(snapshot.training?.image?'아래 일정표를 보고 제목을 적어 주세요.':'훈련 제목을 직접 입력해 주세요.');
+  if(temp.value.trim()&&readDegrees(temp.value)===null)warn.push('기온은 −60~60 사이의 숫자로 적어 주세요.');
+  else if(!fetching&&!temp.value.trim())warn.push('기온을 비우면 후기에서 생략됩니다.');
+  if(!fetching&&((savedTitle&&!editedTitle)||(savedWeather&&hour.value!=='manual')))warn.push('이전에 받은 당일 자료를 사용 중입니다.');
+  $('feedState').textContent=warn.join(' ');
+  renderPost();
+}
+function applySchedule(){
+  if(!editedTitle){
+    training.value=snapshot.training?.title||'';
+    sizeTitle();
+  }
+  const ref=$('trainingImage'),src=snapshot.training?.image;
+  ref.hidden=!src;
+  if(src&&/^assets\/training\/current\/[a-z]+\.webp$/.test(src)){
+    ref.onerror=()=>{ref.hidden=true};ref.src='../'+src+'?date='+postDay;
+  }else ref.removeAttribute('src');
+}
+function applyForecast(){
+  if(hour.value!=='manual'){
+    const val=snapshot.degrees?.[hour.value];
+    temp.value=Number.isFinite(val)?String(val):'';
+  }
+}
+function persistentDefaults(){
+  try{
+    const old=JSON.parse(localStorage.getItem(publicDayKey));
+    if(old?.day===postDay&&typeof old.training?.title==='string'&&old.degrees&&typeof old.degrees==='object')return old;
+    if(old?.day===postDay&&old.training===null&&old.degrees)return old;
+  }catch{}
+  return {day:postDay,training:null,degrees:{}};
+}
+async function publicFeed(path){
+  const ac=new AbortController(),timer=setTimeout(()=>ac.abort(),8500);
+  try{
+    const response=await fetch('../'+path,{credentials:'omit',cache:'no-store',signal:ac.signal});
+    if(!response.ok)throw Error('unavailable');
+    return await response.json();
+  }catch{return null}finally{clearTimeout(timer)}
+}
+async function refreshDefaults(reset=false){
+  const id=++requestID,iso=koreaDate();lastLoad=Date.now();fetching=true;
+  if(reset||iso!==postDay){editedTitle=false;hour.value='06:00'}
+  postDay=iso;snapshot=persistentDefaults();savedTitle=!!snapshot.training?.title;savedWeather=!!Object.keys(snapshot.degrees).length;
+  applySchedule();applyForecast();updateInfo();
+  await Promise.all([
+    publicFeed('training_schedule.json').then(data=>{
+      if(id!==requestID)return;
+      if(Array.isArray(data?.schedule)){
+        snapshot.training=trainingFor(data,iso);savedTitle=false;
+      }
+      applySchedule();updateInfo();
+    }),
+    publicFeed('weather_data.json').then(data=>{
+      if(id!==requestID)return;
+      const rows=degreesFor(data,iso);
+      if(Object.keys(rows).length){snapshot.degrees=rows;savedWeather=false}
+      applyForecast();updateInfo();
+    })
+  ]);
+  if(id!==requestID)return;
+  fetching=false;
+  try{localStorage.setItem(publicDayKey,JSON.stringify(snapshot))}catch{}
+  updateInfo();
+}
+training.oninput=()=>{editedTitle=true;sizeTitle();updateInfo()};
+temp.oninput=()=>{hour.value='manual';updateInfo()};
+hour.onchange=()=>{if(hour.value==='manual')temp.focus();else applyForecast();updateInfo()};
+$('refreshDraft').onclick=()=>{
+  if(editedTitle||hour.value==='manual'||postDay!==koreaDate()){
+    view('오늘 훈련 정보로 변경',paragraph('제목과 기온을 오늘의 기본값으로 바꿉니다. 사진과 명단은 유지됩니다.'),
+      group(btn('취소',()=>sheet.close(),'light'),btn('기본값 불러오기',()=>{sheet.close();refreshDefaults(true)},'primary')));
+  }else refreshDefaults();
+};
+function checkDay(force=false){
+  if(document.hidden)return;
+  if(postDay!==koreaDate()){
+    if(selected||names().length||editedTitle||manual.value.trim()||hour.value==='manual'||busy)updateInfo();
+    else refreshDefaults(true);
+  }else if(!fetching&&(force||Date.now()-lastLoad>600000)&&!editedTitle&&hour.value!=='manual'&&!selected&&!names().length)refreshDefaults();
+}
+window.addEventListener('resize',sizeTitle);
+window.addEventListener('online',()=>checkDay(true));
+window.addEventListener('pageshow',()=>checkDay());
+document.addEventListener('visibilitychange',()=>checkDay());
+setInterval(()=>checkDay(),60000);
+refreshDefaults();
 async function start(){
   render();
   try{

@@ -7,11 +7,11 @@
 <meta name="referrer" content="no-referrer">
 <meta name="robots" content="noindex,nofollow">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' blob: data:; connect-src 'self'; worker-src 'self' blob:">
-<title>여명달리기 · 훈련 출석</title>
+<title>여명달리기 · 훈련 출석 등록 도우미</title>
 <link rel="manifest" href="app.webmanifest">
 <link rel="icon" href="icon192.png?v=ym3" type="image/png" sizes="192x192">
 <link rel="apple-touch-icon" href="icon192.png?v=ym3" sizes="192x192">
-<link rel="stylesheet" href="app.css?v=ym3">
+<link rel="stylesheet" href="app.css?v=ym4">
 </head>
 <body>
 <svg class="defs" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
@@ -24,8 +24,20 @@
 <main>
 <section id="hero">
 <div class="day" id="day"></div>
-<h1>훈련 출석</h1>
+<h1>훈련 출석 등록 도우미</h1>
 <div id="badge">회원 자료 확인 중</div>
+</section>
+<section class="block" id="draft" aria-label="훈련 후기 작성">
+<div class="between"><h2><label for="training">훈련 제목</label></h2><button id="copyTitle" class="small" disabled>제목 복사</button></div>
+<textarea id="training" rows="1" maxlength="160" placeholder="훈련 제목을 입력하세요" autocomplete="off"></textarea>
+<div class="weatherLine">
+<label for="temp">기온</label>
+<div class="degrees"><input id="temp" type="text" inputmode="text" maxlength="9" autocomplete="off" placeholder="직접 입력"><span>℃</span></div>
+<select id="hour" aria-label="기온 기준 시각"><option value="04:00">04시 예보</option><option value="05:00">05시 예보</option><option value="06:00" selected>06시 예보</option><option value="07:00">07시 예보</option><option value="08:00">08시 예보</option><option value="manual">직접 입력</option></select>
+</div>
+<div class="between dataLine"><a href="../" target="_blank" rel="noopener noreferrer">여명 러닝 ↗</a><button id="refreshDraft" class="small text">다시 불러오기</button></div>
+<p id="feedState" role="status"></p>
+<img id="trainingImage" alt="해당 날짜의 훈련 일정" hidden>
 </section>
 <div id="photo" hidden><canvas id="frame"></canvas><div id="marks"></div></div>
 <button id="pick" class="primary"><svg><use href="#album"/></svg>앨범에서 사진 선택</button>
@@ -33,7 +45,7 @@
 <div id="status" role="status"></div>
 <div id="setupBar" hidden><div><strong>얼굴 인식 시작하기</strong><p>처음 한 번만 등록 파일과 코드를 열어 주세요.</p></div><button id="setup" class="small">설정</button></div>
 <div id="board" class="block">
-<div class="between"><h2>오늘의 명단 <span id="count">0명</span></h2><button id="reset" class="text small">초기화</button></div>
+<div class="between"><h2>참가자 <span id="count">0명</span></h2><button id="reset" class="text small">명단 초기화</button></div>
 <p id="hint">사진에 빠진 촬영자나 신입도 직접 추가할 수 있어요.</p>
 <div id="faces"></div>
 <div class="row"><input type="text" id="manual" autocomplete="off" aria-label="참석자 이름" placeholder="이름 입력 · 여러 명은 띄어쓰기" enterkeyhint="done"><button id="add">추가</button></div>
@@ -41,8 +53,15 @@
 <div id="extras" class="chips"></div>
 </div>
 <div class="block" id="preview">
-<div class="between"><h2>복사할 내용</h2><select id="fmt" aria-label="명단 형식"><option value="five">5명씩 줄바꿈</option><option value="plain">이름만 한 줄</option><option value="comma">쉼표 구분</option><option value="count">인원수 포함</option></select></div>
-<textarea id="out" rows="2" aria-label="복사할 명단" placeholder="추가한 이름이 여기에 표시됩니다." readonly></textarea>
+<div class="between"><h2>후기 미리보기</h2><select id="fmt" aria-label="명단 형식"><option value="five">5명씩 줄바꿈</option><option value="plain">이름만 한 줄</option><option value="comma">쉼표 구분</option><option value="count">인원수 포함</option></select></div>
+<div class="paper">
+<strong id="postHeading"></strong>
+<div id="postWeather"></div>
+<div class="photoSlot"><canvas id="thumb" width="1" height="1" hidden></canvas><span>카페에서 여기에 사진을 첨부하세요.</span></div>
+<div id="postCount"></div>
+<div id="out"></div>
+</div>
+<div class="pair"><button id="copyBody" disabled>본문 복사</button><button id="copyRoster" class="light" disabled>명단만 복사</button></div>
 <p id="warn"></p>
 </div>
 <div class="privacy"><svg><use href="#lock"/></svg>사진은 이 기기에서만 분석하며 앱에 보관하지 않습니다.</div>
@@ -53,8 +72,8 @@
 <p>휴대폰의 일반 브라우저를 이용하세요. 홈 화면에 추가해 두면 다시 열기 편합니다. 브라우저의 사이트 데이터를 삭제하면 등록 정보도 지워집니다.</p></details>
 <p class="foot" id="offline"></p>
 </main>
-<footer><div><div id="total">총 <b>0</b>명</div><button id="copy" class="primary" disabled><svg><use href="#copyIcon"/></svg>명단 복사</button></div></footer>
+<footer><div><div id="total">총 <b>0</b>명</div><button id="copy" class="primary" disabled><svg><use href="#copyIcon"/></svg>후기 전체 복사</button></div></footer>
 <dialog id="sheet" aria-labelledby="title"><div class="between"><h2 id="title"></h2><button id="close" aria-label="닫기" class="light small">닫기</button></div><div id="panel"></div></dialog>
 <div id="toast" role="status" hidden></div>
-<script type="module" src="./app.mjs"></script>
+<script type="module" src="./app.mjs?v=ym4"></script>
 </body></html>
