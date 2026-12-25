@@ -1,6 +1,7 @@
 import * as V from './vault.mjs';
 import * as P from './pack.mjs';
 import {detectFaces,matchFaces} from './core.mjs';
+import {loginCafe,callCafe} from './cafe-auth.mjs';
 const $=id=>document.getElementById(id), sheet=$('sheet'), panel=$('panel'), image=$('frame'), manual=$('manual');
 let gallery=V.createGallery(),ready=false,faces=[],extras=[],busy=false,engine,timeout,copying=false,selected=false,loading=true;
 const neat=n=>String(n).normalize('NFC').trim().replace(/\s+/gu,' ');
@@ -85,9 +86,9 @@ function render(){
   });
   extras.forEach((a,i)=>$('extras').append(btn(a+'  ×',()=>editExtra(i))));
   $('count').textContent=n+'명';$('total').querySelector('b').textContent=String(n);
-  $('reset').disabled=!(selected||n||manual.value)||busy;
+  $('reset').disabled=!(selected||n||manual.value||$('story').value)||busy;
   for(const id of ['pick','manage','add','setup','manual'])$(id).disabled=busy||loading;
-  $('warn').textContent=missing?'이름을 확인하지 않은 '+missing+'명은 복사에서 빠집니다.':faces.length?'이름과 촬영자 참석 여부를 확인하고 복사하세요.':'';
+  $('warn').textContent=missing?'미확인 '+missing+'명은 복사에서 빠집니다. 게시하려면 이름을 입력하거나 오늘 제외를 선택하세요.':faces.length?'이름과 촬영자 참석 여부를 확인하세요.':'';
   renderPost();
   if(!busy&&ready&&selected&&faces.length)$('status').textContent='얼굴 '+faces.length+'명 · 이름 입력 '+faces.filter(x=>x.name).length+'명'+(missing?' · 확인 필요 '+missing+'명':'');
   quick();
@@ -154,9 +155,10 @@ function edit(i){
     group(btn('이름 지우기',()=>set(''),'light'),btn('오늘 제외',()=>{f.name='';f.skip=true;sheet.close();render()},'danger')));
 }
 function clearToday(){
+  $('story').value='';
   faces=[];extras=[];manual.value='';selected=false;image.width=1;image.height=1;$('thumb').width=1;$('thumb').height=1;$('status').textContent='';render();
 }
-$('reset').onclick=()=>confirmChange('오늘 명단 초기화','현재 사진과 작성 중인 명단을 지웁니다. 등록한 회원 정보는 유지됩니다.',()=>{clearToday();sheet.close()},'초기화');
+$('reset').onclick=()=>confirmChange('오늘 명단 초기화','현재 사진과 작성 중인 명단, 후기 내용을 지웁니다. 등록한 회원 정보는 유지됩니다.',()=>{clearToday();sheet.close()},'초기화');
 async function copyPart(part){
   const post=currentPost(),value=post[part];
   if(!value||copying)return;
@@ -375,7 +377,7 @@ function readDegrees(raw){
   const text=raw.normalize('NFKC').trim().replace(/−/g,'-').replace(/\s*(?:°\s*c?|도)$/i,'').trim().replace(',','.');
   return /^[+-]?\d{1,2}(?:\.\d{1,2})?$/.test(text)&&Math.abs(Number(text))<=60?Number(text):null;
 }
-function composeReview(rawTitle,rawTemp,tempAt,list,format,condition='',skyAt=tempAt){
+function composeReview(rawTitle,rawTemp,tempAt,list,format,condition='',skyAt=tempAt,story=''){
   const title=rawTitle.trim().replace(/\s+/g,' ');
   const temperature=readDegrees(rawTemp);
   const source=at=>at==='manual'?'':' ('+at.slice(0,2)+'시 예보)';
@@ -385,7 +387,7 @@ function composeReview(rawTitle,rawTemp,tempAt,list,format,condition='',skyAt=te
   const count=list.length?'참가자 '+list.length+'명':'';
   const line=list.map((a,i)=>(!i?'':format==='comma'?', ':format==='plain'||i%5?' ':'\n')+a).join('');
   const participants=[count,line].filter(Boolean).join('\n');
-  const body=[weather,participants].filter(Boolean).join('\n\n');
+  const body=[weather,participants,story.trim()].filter(Boolean).join('\n\n');
   const all=[title,body].filter(Boolean).join('\n\n');
   return {title,weather,count,line,roster:format==='count'?participants:line,body,all};
 }
@@ -395,11 +397,14 @@ const training=$('training'),temp=$('temp'),sky=$('sky'),hour=$('hour');
 let tempSource='manual',skySource='manual';
 let postDay=koreaDate(),snapshot={day:postDay,training:null,degrees:{},skies:{}},requestID=0,lastLoad=0;
 let editedTitle=false,fetching=false,savedTitle=false,savedWeather=false;
-function currentPost(){return composeReview(training.value,temp.value,tempSource,names(),$('fmt').value,sky.value,skySource)}
+function currentPost(){return composeReview(training.value,temp.value,tempSource,names(),$('fmt').value,sky.value,skySource,$('story').value)}
+$('story').oninput=()=>{$('reset').disabled=false;renderPost()};
 function renderPost(){
   const p=currentPost();
   $('postHeading').textContent=p.title;$('postWeather').textContent=p.weather;
   $('postCount').textContent=p.count;$('out').textContent=p.line;
+  $('memoOut').textContent=$('story').value.trim();
+  $('photoNote').textContent=selected?'카페에 직접 올리면 이 사진이 첨부됩니다.':'앨범에서 사진을 고르면 게시할 때 함께 첨부됩니다.';
   $('thumb').hidden=!selected;
   const blocked=!p.count||busy||copying;
   $('copyTitle').disabled=!p.title||copying;
@@ -504,7 +509,7 @@ $('refreshDraft').onclick=()=>{
 function checkDay(force=false){
   if(document.hidden)return;
   if(postDay!==koreaDate()){
-    if(selected||names().length||editedTitle||manual.value.trim()||hour.value==='manual'||busy)updateInfo();
+    if(selected||names().length||editedTitle||manual.value.trim()||$('story').value.trim()||hour.value==='manual'||busy)updateInfo();
     else refreshDefaults(true);
   }else if(!fetching&&(force||Date.now()-lastLoad>600000)&&!editedTitle&&hour.value!=='manual'&&!selected&&!names().length)refreshDefaults();
 }
@@ -528,4 +533,130 @@ async function start(){
     }catch{$('offline').textContent='다시 열 때 인터넷 연결이 필요합니다.'}
   }
 }
+// All sign-in and review state stays in this page. Never serialize the gallery.
+const boardURL='https://cafe.naver.com/f-e/cafes/30488045/menus/17?viewType=L';
+let operator=null,signing=null,reviewing=false,signExpiry;
+const attempted=new Map();
+function cafeState(message){
+  const logged=!!operator;
+  $('whoBox').hidden=$('reviewCafe').hidden=!logged;
+  $('connectCafe').hidden=logged;
+  $('connectCafe').textContent=signing?'로그인 취소':'네이버 로그인';
+  $('who').textContent=logged?operator.user:'';
+  $('cafeInfo').textContent=message||(logged?'제목과 사진 한 장, 참가자 명단을 확인한 후 게시할 수 있습니다.':'로그인만으로는 게시되지 않습니다.');
+}
+function disconnect(message='도우미에서 로그아웃했습니다. 네이버 계정은 네이버에서 전환하세요.'){
+  const old=operator;operator=null;clearTimeout(signExpiry);cafeState(message);
+  if(old)callCafe('logout',{session:old.session},10000).catch(()=>{});
+}
+$('disconnect').onclick=()=>disconnect();
+$('connectCafe').onclick=async()=>{
+  if(signing){signing.abort();return}
+  if(window!==window.top)return cafeState('브라우저에서 도우미 주소를 직접 열어 주세요.');
+  signing=new AbortController();
+  cafeState('네이버에서 본인 계정을 확인해 주세요. 등록된 운영진만 사용할 수 있습니다.');
+  try{
+    const login=await loginCafe(signing.signal);
+    if(signing.signal.aborted)return;
+    operator=login;
+    signExpiry=setTimeout(()=>disconnect('로그인이 만료됐습니다. 다시 로그인해 주세요.'),20*60*1000);
+    signing=null;cafeState('네이버 로그인 완료 · 20분 동안 이 창에서만 연결됩니다.');
+  }catch(e){signing=null;cafeState(e.message)}
+};
+function boardLink(id){
+  const link=el('a',id?'등록한 글 보기 ↗':'훈련 일지 확인 ↗','cafeLink');
+  link.href=id?'https://cafe.naver.com/f-e/cafes/30488045/articles/'+id:boardURL;
+  link.target='_blank';link.rel='noopener noreferrer';return link;
+}
+function onlyClose(){return btn('돌아가기',()=>sheet.close(),'light')}
+function outcome(id,duplicate=false){
+  const success=Number.isSafeInteger(id)&&id>0;
+  const status=success?(duplicate?'이미 등록된 후기입니다.':'카페에 등록했습니다.'):'등록 결과를 확인해 주세요.';
+  view(status,paragraph(success?'대전여명달리기 · 훈련 일지':'중복 게시를 막기 위해 자동으로 다시 보내지 않습니다. 먼저 카페에서 확인해 주세요.','info'),
+    boardLink(success?id:null),onlyClose());
+  cafeState(status);
+}
+async function cafeDigest(title,body,photo){
+  const bytes=new TextEncoder().encode(JSON.stringify([title,body,photo]));
+  const sha=new Uint8Array(await crypto.subtle.digest('SHA-256',bytes));
+  return Array.from(sha,x=>x.toString(16).padStart(2,'0')).join('');
+}
+const jpegHeader='data:image/jpeg;base64,';
+function jpegForCafe(){
+  // The display markers are separate DOM elements. A fresh JPEG excludes them and source EXIF.
+  for(const q of [.91,.83,.72]){
+    const data=image.toDataURL('image/jpeg',q);
+    if(data.startsWith(jpegHeader+'/9j/')&&data.length<=7000000)return data.slice(jpegHeader.length);
+  }
+  throw Error('사진을 변환할 수 없습니다. 더 작은 JPG 사진을 골라 주세요.');
+}
+function checkDraft(){
+  if(busy||copying||loading||fetching)return '사진과 훈련 정보를 모두 불러온 뒤 확인해 주세요.';
+  if(!selected)return '앨범에서 게시할 훈련 사진 한 장을 골라 주세요.';
+  if(manual.value.trim())return '입력 중인 이름을 추가하거나 지워 주세요.';
+  if(faces.some(f=>!f.name&&!f.skip))return '미확인 얼굴에 이름을 넣거나 오늘 제외를 선택해 주세요.';
+  const p=currentPost();
+  if(!p.title||p.title.length>100)return '훈련 제목을 1~100자로 적어 주세요.';
+  if(temp.value.trim()&&readDegrees(temp.value)===null)return '기온을 숫자로 수정하거나 비워 주세요.';
+  if(!p.count)return '참가자 이름을 한 명 이상 입력해 주세요.';
+  if(p.body.length>12000)return '본문이 너무 깁니다. 12,000자 이내로 줄여 주세요.';
+  if(!operator||operator.expires<=Date.now())return '네이버에 다시 로그인해 주세요.';
+  if(window!==window.top)return '도우미 주소를 직접 열어 주세요.';
+  return '';
+}
+function draftIssue(text){view('게시 전 확인',paragraph(text,'info'),onlyClose())}
+$('reviewCafe').onclick=async()=>{
+  if(reviewing||sheet.open)return;
+  const issue=checkDraft();if(issue)return draftIssue(issue);
+  const account=operator,{title,body}=currentPost();
+  reviewing=true;
+  const waiting=paragraph('확인 화면을 준비합니다. 사진과 글은 아직 전송되지 않았습니다.','info');
+  view('게시 전 최종 확인',waiting,onlyClose());
+  try{
+    const photo=jpegForCafe(),digest=await cafeDigest(title,body,photo);
+    if(!sheet.open||!panel.contains(waiting))return;
+    if(attempted.has(digest))return outcome(attempted.get(digest),true);
+    // Only the digest goes to the relay before the explicit, separate submit gesture.
+    const check=await callCafe('prepare',{session:account.session,digest});
+    if(!sheet.open||!panel.contains(waiting))return;
+    if(check.board!==17||check.user!==account.user||operator!==account||!/^[0-9a-f]{64}$/.test(check.ticket))throw Error('게시판이나 계정이 변경됐습니다. 다시 로그인해 주세요.');
+    const preview=el('img','','confirmImage');preview.alt='첨부할 훈련 사진';preview.src=jpegHeader+photo;
+    const agree=checkLabel('게시 계정과 사진, 참가자 명단, 본문을 확인했습니다.');
+    agree.classList.add('submitCheck');
+    const flag=agree.firstChild;flag.autocomplete='off';flag.checked=false;
+    let spent=false;
+    const publish=action('확인하고 카페에 게시',async button=>{
+      if(spent||!flag.checked||!panel.contains(agree)||!sheet.open)return;
+      const now=currentPost();
+      if(checkDraft()||operator!==account||now.title!==title||now.body!==body||jpegForCafe()!==photo)return draftIssue('내용이나 로그인 상태가 바뀌었습니다. 다시 확인해 주세요.');
+      spent=true;flag.disabled=true;button.textContent='게시 중…';
+      attempted.set(digest,null);
+      try{
+        const result=await callCafe('publish',{ticket:check.ticket,confirmed:true,session:account.session,club:30488045,board:17,visibility:'members',title,body,photo},70000);
+        if(!Number.isSafeInteger(result.articleId)||result.articleId<1)return outcome(null);
+        attempted.set(digest,result.articleId);outcome(result.articleId,result.duplicate===true);
+      }catch(e){
+        if(!e.rejected)return outcome(null);
+        attempted.delete(digest);
+        if(e.message.includes('로그인'))disconnect('네이버에 다시 로그인해 주세요.');
+        view('카페 등록 보류',paragraph(e.message,'error'),boardLink(),onlyClose());
+      }
+    });
+    publish.disabled=true;flag.onchange=()=>{publish.disabled=!flag.checked||spent};
+    view('게시 전 최종 확인',el('strong','대전여명달리기 › 훈련 일지','targetBoard'),
+      paragraph('네이버 계정 '+account.user+'\n멤버 공개 · 검색 및 스크랩 비허용','info confirmPost'),
+      el('strong',title),preview,el('div',body,'confirmPost'),
+      paragraph('사진 1장과 위 글을 게시합니다. 사진 위치는 네이버에서 정합니다.','cafeMeta'),
+      agree,publish,btn('수정하러 돌아가기',()=>sheet.close(),'light'));
+    // Do not leave a large JPEG in a closed dialog or a stale confirmation on back/forward.
+  }catch(e){
+    if(!sheet.open||!panel.contains(waiting))return;
+    if(e.message.includes('로그인'))disconnect('네이버에 다시 로그인해 주세요.');
+    draftIssue(e.message);
+  }finally{reviewing=false}
+};
+window.addEventListener('pagehide',()=>{
+  signing?.abort();
+  if(sheet.open&&panel.querySelector('.submitCheck'))sheet.close();
+});
 start();

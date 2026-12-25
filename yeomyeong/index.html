@@ -6,12 +6,13 @@
 <meta name="theme-color" content="#f6f7f3">
 <meta name="referrer" content="no-referrer">
 <meta name="robots" content="noindex,nofollow">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' blob: data:; connect-src 'self'; worker-src 'self' blob:">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' blob: data:; connect-src 'self' https://script.google.com/macros/s/AKfycbxjTvqZcJZa2EdnXAHi4L1ehu8oKwBDt0LlmHIhMjZbmXnsZdkr8iNS4QUOGh0eVpbm/exec https://script.googleusercontent.com; worker-src 'self' blob:">
+<meta name="referrer" content="no-referrer">
 <title>여명달리기 · 훈련 출석 등록 도우미</title>
 <link rel="manifest" href="app.webmanifest">
 <link rel="icon" href="icon192.png?v=ym3" type="image/png" sizes="192x192">
 <link rel="apple-touch-icon" href="icon192.png?v=ym3" sizes="192x192">
-<link rel="stylesheet" href="app.css?v=ym5">
+<link rel="stylesheet" href="app.css?v=ym6">
 </head>
 <body>
 <svg class="defs" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
@@ -54,19 +55,32 @@
 <div id="quick" class="chips"></div>
 <div id="extras" class="chips"></div>
 </div>
+<section class="block" id="reviewMemo">
+<h2><label for="story">훈련 후기 <small>선택</small></label></h2>
+<textarea id="story" rows="3" maxlength="4000" autocomplete="off" placeholder="오늘의 코스, 페이스, 함께 나눈 이야기 등을 적어 주세요."></textarea>
+</section>
 <div class="block" id="preview">
 <div class="between"><h2>후기 미리보기</h2><select id="fmt" aria-label="명단 형식"><option value="five">5명씩 줄바꿈</option><option value="plain">이름만 한 줄</option><option value="comma">쉼표 구분</option><option value="count">인원수 포함</option></select></div>
 <div class="paper">
 <strong id="postHeading"></strong>
 <div id="postWeather"></div>
-<div class="photoSlot"><canvas id="thumb" width="1" height="1" hidden></canvas><span>카페에서 여기에 사진을 첨부하세요.</span></div>
+<div class="photoSlot"><canvas id="thumb" width="1" height="1" hidden></canvas><span id="photoNote">앨범에서 사진을 고르면 게시할 때 함께 첨부됩니다.</span></div>
 <div id="postCount"></div>
 <div id="out"></div>
+<div id="memoOut"></div>
 </div>
 <div class="pair"><button id="copyBody" disabled>본문 복사</button><button id="copyRoster" class="light" disabled>명단만 복사</button></div>
 <p id="warn"></p>
 </div>
-<div class="privacy"><svg><use href="#lock"/></svg>사진은 이 기기에서만 분석하며 앱에 보관하지 않습니다.</div>
+<section class="block" id="cafeBox">
+<div class="between"><h2>여명 카페에 올리기</h2><a class="boardLink" href="https://cafe.naver.com/f-e/cafes/30488045/menus/17?viewType=L" target="_blank" rel="noopener noreferrer">훈련 일지 ↗</a></div>
+<p class="cafeMeta">카페 멤버 공개 · 네이버 검색 비허용</p>
+<div class="between" id="whoBox" hidden><strong id="who"></strong><button id="disconnect" class="small light">로그아웃</button></div>
+<button id="connectCafe" class="loginBtn">네이버 로그인</button>
+<button id="reviewCafe" class="primary" hidden>게시 전 최종 확인</button>
+<p id="cafeInfo" role="status">본인 계정으로 로그인한 뒤 사진과 글을 확인하세요. 로그인만으로 게시되지 않습니다.</p>
+</section>
+<div class="privacy"><svg><use href="#lock"/></svg><span>얼굴 분석과 회원 등록 자료는 기기에만 남습니다. 게시를 확정할 때만 사진 한 장과 글이 전용 중계 앱을 거쳐 네이버로 전송됩니다.</span></div>
 <details><summary>신입 등록과 운영진 공유 방법</summary>
 <p>처음 참여한 분은 명단에 이름만 입력하세요. 다음에도 검색하려면 회원 관리에서 이름을 저장하세요.</p>
 <p>얼굴 인식에 동의한 회원은 사진 속 번호를 누르고 이름을 확인한 뒤 ‘얼굴 등록’을 선택하세요. 다른 날의 선명한 사진을 3~5장 정도 모아 보세요. 한 장씩 확인한 자료만 반영됩니다.</p>
@@ -77,5 +91,5 @@
 <footer><div><div id="total">총 <b>0</b>명</div><button id="copy" class="primary" disabled><svg><use href="#copyIcon"/></svg>후기 전체 복사</button></div></footer>
 <dialog id="sheet" aria-labelledby="title"><div class="between"><h2 id="title"></h2><button id="close" aria-label="닫기" class="light small">닫기</button></div><div id="panel"></div></dialog>
 <div id="toast" role="status" hidden></div>
-<script type="module" src="./app.mjs?v=ym5"></script>
+<script type="module" src="./app.mjs?v=ym6"></script>
 </body></html>
