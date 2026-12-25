@@ -1,0 +1,27 @@
+name: Yeomyeong isolated Chrome QA
+on:
+  push:
+    branches: ['qa/yeomyeong-chrome-20261226']
+permissions:
+  contents: read
+concurrency:
+  group: yeomyeong-chrome-qa
+  cancel-in-progress: true
+jobs:
+  offline-test:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Confirm Google Chrome and tooling
+        run: |
+          google-chrome --version
+          node --version
+      - name: Verify staff sessions and recognition in isolated Chrome
+        if: hashFiles('chrome-qa/ci.sh') != ''
+        run: bash chrome-qa/ci.sh
