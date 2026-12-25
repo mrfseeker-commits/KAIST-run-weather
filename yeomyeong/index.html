@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#f6f7f3">
+<meta name="referrer" content="no-referrer">
+<meta name="robots" content="noindex,nofollow">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' blob: data:; connect-src 'self'; worker-src 'self' blob:">
+<title>여명달리기 · 훈련 출석</title>
+<link rel="manifest" href="app.webmanifest">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon192.png">
+<link rel="stylesheet" href="app.css">
+</head>
+<body>
+<svg class="defs" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
+<symbol id="camera" viewBox="0 0 24 24"><path d="M4 6.5h3L9 4h6l2 2.5h3a2 2 0 0 1 2 2V18a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V8.5a2 2 0 0 1 2-2Z"/><circle cx="12" cy="13" r="4"/></symbol>
+<symbol id="album" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="9" cy="9" r="1.7"/><path d="m3 18 5-5 3 3 5-6 5 6"/></symbol>
+<symbol id="copyIcon" viewBox="0 0 24 24"><rect x="8" y="8" width="13" height="13" rx="2.5"/><path d="M16 5V4q0-1.5-2-1.5H5Q2.5 2.5 2.5 5v9q0 2 2 2H5"/></symbol>
+<symbol id="team" viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.5"/><path d="M2 20v-2c0-5 14-5 14 0v2M16 5a3.5 3.5 0 0 1 0 6.5m2 3Q22 15 22 20"/></symbol>
+<symbol id="lock" viewBox="0 0 24 24"><rect x="5" y="10" width="14" height="11" rx="3"/><path d="M8 10V7a4 4 0 0 1 8 0v3m-4 5v2"/></symbol>
+</svg>
+<header><div class="brand"><img src="icon.svg" alt="" width="36" height="36">여명달리기</div><button id="manage" class="light small"><svg><use href="#team"/></svg>회원 관리</button></header>
+<main>
+<section id="hero">
+<div class="day" id="day"></div>
+<h1>훈련 출석</h1>
+<div id="badge">회원 자료 확인 중</div>
+</section>
+<div id="photo" hidden><canvas id="frame"></canvas><div id="marks"></div></div>
+<div class="pair capture">
+<button id="take" class="primary"><svg><use href="#camera"/></svg>사진 촬영</button>
+<button id="pick" class="light"><svg><use href="#album"/></svg>앨범 선택</button>
+</div>
+<input type="file" accept="image/*" capture="environment" id="rear" hidden>
+<input type="file" accept="image/*" id="library" hidden>
+<div id="status" role="status"></div>
+<div id="setupBar" hidden><div><strong>얼굴 인식 시작하기</strong><p>처음 한 번만 등록 파일과 코드를 열어 주세요.</p></div><button id="setup" class="small">설정</button></div>
+<div id="board" class="block">
+<div class="between"><h2>오늘의 명단 <span id="count">0명</span></h2><button id="reset" class="text small">초기화</button></div>
+<p id="hint">사진에 빠진 촬영자나 신입도 직접 추가할 수 있어요.</p>
+<div id="faces"></div>
+<div class="row"><input type="text" id="manual" autocomplete="off" aria-label="참석자 이름" placeholder="이름 입력 · 여러 명은 띄어쓰기" enterkeyhint="done"><button id="add">추가</button></div>
+<div id="quick" class="chips"></div>
+<div id="extras" class="chips"></div>
+</div>
+<div class="block" id="preview">
+<div class="between"><h2>복사할 내용</h2><select id="fmt" aria-label="명단 형식"><option value="five">5명씩 줄바꿈</option><option value="plain">이름만 한 줄</option><option value="comma">쉼표 구분</option><option value="count">인원수 포함</option></select></div>
+<textarea id="out" rows="2" aria-label="복사할 명단" placeholder="추가한 이름이 여기에 표시됩니다." readonly></textarea>
+<p id="warn"></p>
+</div>
+<div class="privacy"><svg><use href="#lock"/></svg>사진은 이 기기에서만 분석하며 앱에 보관하지 않습니다.</div>
+<details><summary>신입 등록과 운영진 공유 방법</summary>
+<p>처음 참여한 분은 명단에 이름만 입력하세요. 다음에도 검색하려면 회원 관리에서 이름을 저장하세요.</p>
+<p>얼굴 인식에 동의한 회원은 사진 속 번호를 누르고 이름을 확인한 뒤 ‘얼굴 등록’을 선택하세요. 다른 날의 선명한 사진을 3~5장 정도 모아 보세요. 한 장씩 확인한 자료만 반영됩니다.</p>
+<p>각 휴대폰에 따로 저장됩니다. 담당자 한 명이 회원 자료를 관리하고, 운영진은 최초 설정 후 최신 암호화 백업을 복원하면 됩니다. 복원은 현재 자료 전체를 교체합니다. 백업과 비밀번호는 따로 전달하세요.</p>
+<p>휴대폰의 일반 브라우저를 이용하세요. 홈 화면에 추가해 두면 다시 열기 편합니다. 브라우저의 사이트 데이터를 삭제하면 등록 정보도 지워집니다.</p></details>
+<p class="foot" id="offline"></p>
+</main>
+<footer><div><div id="total">총 <b>0</b>명</div><button id="copy" class="primary" disabled><svg><use href="#copyIcon"/></svg>명단 복사</button></div></footer>
+<dialog id="sheet" aria-labelledby="title"><div class="between"><h2 id="title"></h2><button id="close" aria-label="닫기" class="light small">닫기</button></div><div id="panel"></div></dialog>
+<div id="toast" role="status" hidden></div>
+<script type="module" src="./app.mjs"></script>
+</body></html>
