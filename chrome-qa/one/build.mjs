@@ -35,7 +35,7 @@ block(js,"$('redeem').onclick","$('refreshTeam').onclick",one('link.mjs')+one('r
 block(js,"$('setup').onclick","$('reanalyze').onclick=()=>analyze();\nasync function start", "$('setup').onclick=prepareRecognition;\n");
 patch(js,"$('workspace').hidden=false;$('access').hidden=true;$('leaveTeam').hidden=false;", "$('leaveTeam').hidden=false;prepareRecognition();");
 patch(js,"$('invite').value='';", "installing?.abort();installing=null;$('installProgress').hidden=$('retryModel').hidden=true;joinText(message);");
-patch(js,'try{ready=await P.hasAssets()}catch{ready=false}', 'ready=false;');
+patch(js,'try{ready=await P.hasAssets()}catch{ready=false}', 'ready=!!await P.loadAssets().catch(()=>null);');
 patch(js,'loading=false;render();await session.start();', 'loading=false;render();await session.start();starting=false;await acceptLink(firstLink);firstLink="";');
 const models=web+'models.mjs',table=get(models).split(']);')[0];
 const size=8+[...table.matchAll(/,(\d+),'/g)].reduce((n,m)=>n+Number(m[1]),0);

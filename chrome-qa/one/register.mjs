@@ -65,7 +65,7 @@ async function prepareRecognition(){
   $('retryModel').hidden=true;clearInvite();
   try{
     joinText('저장된 모델을 확인합니다.');
-    if(!ready&&!await P.loadAssets().catch(()=>null)){
+    if(!ready){
       if(!valid())return;
       progress.hidden=false;progress.value=0;
       joinText('얼굴 인식 모델을 받습니다.');
