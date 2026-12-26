@@ -1,0 +1,47 @@
+.team-bar,.team-card,.team-wrap{max-width:538px;margin:0 auto 12px;width:calc(100% - 32px)}
+.team-bar,.device{display:flex;align-items:center;justify-content:space-between;gap:9px;font-size:14px;color:var(--green);font-weight:650}
+.team-card{border-radius:24px;overflow:hidden;background:white;border:1px solid var(--line)}
+.pad{padding:22px;display:grid;gap:14px;grid-template-columns:minmax(0,1fr)}
+.pad p{font-size:15px;color:var(--muted);line-height:1.7}
+.pad .fine,.fine{font-size:13px;color:#536960}
+.pad input{width:100%;padding:12px;box-sizing:border-box;border:1px solid var(--line);border-radius:12px;background:var(--paper)}
+.pad label{font-weight:700;font-size:14px;margin-bottom:-8px}
+.cover{aspect-ratio:2.5;background:#ffe3ba url(sunrise.svg) center bottom/100% 100% no-repeat;padding:6% 0 4% 6%}
+.cover small{font-weight:700;color:#674728}
+.tag{font-size:13px;line-height:1.6;color:var(--green);background:var(--soft);border-radius:20px;padding:5px 12px;margin-left:auto}
+.device{border-top:1px solid var(--line);padding:11px 0;gap:10px}.device span{display:block;color:#597068;font-weight:500;margin-top:3px}
+summary.team-bar{min-height:48px;cursor:pointer}.team-title{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.team-body{background:#fff;padding:16px;border:1px solid var(--line);border-radius:17px;display:grid;gap:12px;grid-template-columns:minmax(0,1fr)}
+.team-body input{max-width:100%;box-sizing:border-box}
+#teamMsg{font-size:14px;color:var(--green);white-space:pre-line}
+#teamMsg.issue{color:#a54416}#teamAdmin{padding-top:0}
+#reanalyze{margin-top:8px;width:100%}
+.demo{font-weight:700;font-size:13px;color:#7c370a;text-align:center;background:#fff1d7;padding:8px 12px}
+#reviewInbox .team-body{gap:14px}
+#reviewZone:not([hidden]),#reviewSummary:not([hidden]),#proposals,.reviewGroup{display:grid;gap:12px;grid-template-columns:minmax(0,1fr)}
+#reviewInbox :is(p,h3,h4){margin:0}
+#reviewInbox .pair{align-items:stretch;gap:8px}
+#reviewInbox .pair button{min-width:0;flex:1;white-space:normal}
+#reviewInbox .check,.reviewCandidate,.reviewComparison{display:flex;gap:10px;align-items:center;cursor:pointer;line-height:1.55}
+#reviewInbox .check{font-size:14px}
+#reviewInbox input[type=checkbox]{width:21px;height:21px;flex:none;padding:0;accent-color:var(--green)}
+.reviewGroup{padding-top:12px;border-top:1px solid var(--line);gap:9px}
+.reviewCandidate{border:1px solid var(--line);border-radius:15px;padding:10px;background:#fff;overflow-wrap:anywhere}
+.reviewCandidate:has(input:checked){background:#eff9f3;border-color:#007157}
+.reviewCandidate img{width:clamp(60px,18vw,92px);height:auto;aspect-ratio:1;border-radius:10px}
+.reviewCandidate span,.reviewCandidate strong{display:block}
+.reviewCandidate strong{font-size:15px}
+.reviewCandidate span,.reviewComparison{font-size:13px;color:#435f55}
+.reviewCandidate .problem,#inboxMessage.issue,#compareResults.issue{color:#9b3e1a;font-weight:650}
+#inboxMessage{font-size:14px;color:#006855}
+#reviewSummary{border:1px solid #c4dbd0;background:#f3f9f3;padding:14px;border-radius:14px}
+#reviewSummary h3{font-size:18px}
+.reviewComparison{padding:6px 0;cursor:default}
+.reviewComparison canvas{max-width:58px;height:auto;border-radius:8px}
+#decisionLog{font-size:14px;padding-top:12px;border-top:1px solid var(--line)}
+#decisions{max-height:180px;overflow:auto;font-variant-numeric:tabular-nums}
+#decisions p{padding:6px 0}
+#decisionLog summary{cursor:pointer;font-weight:650}
+#reviewInbox :focus-visible{outline:3px solid #a4671d;outline-offset:2px}
+#requestCount,#pickedCount{white-space:nowrap;font-size:13px}
+@media(max-width:390px){#reviewInbox .team-body{padding:12px}.reviewCandidate{gap:7px;padding:8px}}
