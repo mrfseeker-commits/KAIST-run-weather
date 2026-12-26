@@ -1,58 +1,46 @@
 {
   "target_date": "20261227",
-  "issued_at": "2026-12-26T08:00+09:00",
-  "updated_at": "2026-12-25T23:53:51+00:00",
+  "issued_at": "2026-12-26T17:00+09:00",
+  "updated_at": "2026-12-26T08:42:48+00:00",
   "rows": [
     {
       "time": "04:00",
       "temp": -9.0,
-      "wind": 1.0,
-      "pop": 0,
+      "wind": 0.8,
+      "pop": 30,
       "pty": 0,
-      "sky": "Clear",
+      "sky": "Overcast",
       "humidity": 65.0,
       "source": "short",
-      "issued_at": "2026-12-26T08:00+09:00",
-      "pop_issued_at": "2026-12-26T08:00+09:00"
+      "issued_at": "2026-12-26T17:00+09:00",
+      "pop_issued_at": "2026-12-26T17:00+09:00"
     },
     {
       "time": "05:00",
       "temp": -10.0,
-      "wind": 1.2,
-      "pop": 0,
+      "wind": 1.1,
+      "pop": 30,
       "pty": 0,
-      "sky": "Clear",
+      "sky": "Overcast",
       "humidity": 65.0,
       "source": "short",
-      "issued_at": "2026-12-26T08:00+09:00",
-      "pop_issued_at": "2026-12-26T08:00+09:00"
+      "issued_at": "2026-12-26T17:00+09:00",
+      "pop_issued_at": "2026-12-26T17:00+09:00"
     },
     {
       "time": "06:00",
       "temp": -10.0,
-      "wind": 1.0,
-      "pop": 0,
+      "wind": 0.8,
+      "pop": 20,
       "pty": 0,
-      "sky": "Clear",
+      "sky": "Cloudy",
       "humidity": 65.0,
       "source": "short",
-      "issued_at": "2026-12-26T08:00+09:00",
-      "pop_issued_at": "2026-12-26T08:00+09:00"
+      "issued_at": "2026-12-26T17:00+09:00",
+      "pop_issued_at": "2026-12-26T17:00+09:00"
     },
     {
       "time": "07:00",
-      "temp": -10.0,
-      "wind": 0.4,
-      "pop": 0,
-      "pty": 0,
-      "sky": "Clear",
-      "humidity": 70.0,
-      "source": "short",
-      "issued_at": "2026-12-26T08:00+09:00",
-      "pop_issued_at": "2026-12-26T08:00+09:00"
-    },
-    {
-      "time": "08:00",
       "temp": -10.0,
       "wind": 0.1,
       "pop": 0,
@@ -60,8 +48,20 @@
       "sky": "Clear",
       "humidity": 70.0,
       "source": "short",
-      "issued_at": "2026-12-26T08:00+09:00",
-      "pop_issued_at": "2026-12-26T08:00+09:00"
+      "issued_at": "2026-12-26T17:00+09:00",
+      "pop_issued_at": "2026-12-26T17:00+09:00"
+    },
+    {
+      "time": "08:00",
+      "temp": -10.0,
+      "wind": 0.8,
+      "pop": 0,
+      "pty": 0,
+      "sky": "Clear",
+      "humidity": 70.0,
+      "source": "short",
+      "issued_at": "2026-12-26T17:00+09:00",
+      "pop_issued_at": "2026-12-26T17:00+09:00"
     }
   ],
   "forecasts": {
@@ -134,59 +134,47 @@
     },
     "20261227": {
       "target_date": "20261227",
-      "issued_at": "2026-12-26T08:00+09:00",
-      "updated_at": "2026-12-25T23:53:51+00:00",
+      "issued_at": "2026-12-26T17:00+09:00",
+      "updated_at": "2026-12-26T08:42:48+00:00",
       "rows": [
         {
           "time": "04:00",
           "temp": -9.0,
-          "wind": 1.0,
-          "pop": 0,
+          "wind": 0.8,
+          "pop": 30,
           "pty": 0,
-          "sky": "Clear",
+          "sky": "Overcast",
           "humidity": 65.0,
           "source": "short",
-          "issued_at": "2026-12-26T08:00+09:00",
-          "pop_issued_at": "2026-12-26T08:00+09:00"
+          "issued_at": "2026-12-26T17:00+09:00",
+          "pop_issued_at": "2026-12-26T17:00+09:00"
         },
         {
           "time": "05:00",
           "temp": -10.0,
-          "wind": 1.2,
-          "pop": 0,
+          "wind": 1.1,
+          "pop": 30,
           "pty": 0,
-          "sky": "Clear",
+          "sky": "Overcast",
           "humidity": 65.0,
           "source": "short",
-          "issued_at": "2026-12-26T08:00+09:00",
-          "pop_issued_at": "2026-12-26T08:00+09:00"
+          "issued_at": "2026-12-26T17:00+09:00",
+          "pop_issued_at": "2026-12-26T17:00+09:00"
         },
         {
           "time": "06:00",
           "temp": -10.0,
-          "wind": 1.0,
-          "pop": 0,
+          "wind": 0.8,
+          "pop": 20,
           "pty": 0,
-          "sky": "Clear",
+          "sky": "Cloudy",
           "humidity": 65.0,
           "source": "short",
-          "issued_at": "2026-12-26T08:00+09:00",
-          "pop_issued_at": "2026-12-26T08:00+09:00"
+          "issued_at": "2026-12-26T17:00+09:00",
+          "pop_issued_at": "2026-12-26T17:00+09:00"
         },
         {
           "time": "07:00",
-          "temp": -10.0,
-          "wind": 0.4,
-          "pop": 0,
-          "pty": 0,
-          "sky": "Clear",
-          "humidity": 70.0,
-          "source": "short",
-          "issued_at": "2026-12-26T08:00+09:00",
-          "pop_issued_at": "2026-12-26T08:00+09:00"
-        },
-        {
-          "time": "08:00",
           "temp": -10.0,
           "wind": 0.1,
           "pop": 0,
@@ -194,8 +182,20 @@
           "sky": "Clear",
           "humidity": 70.0,
           "source": "short",
-          "issued_at": "2026-12-26T08:00+09:00",
-          "pop_issued_at": "2026-12-26T08:00+09:00"
+          "issued_at": "2026-12-26T17:00+09:00",
+          "pop_issued_at": "2026-12-26T17:00+09:00"
+        },
+        {
+          "time": "08:00",
+          "temp": -10.0,
+          "wind": 0.8,
+          "pop": 0,
+          "pty": 0,
+          "sky": "Clear",
+          "humidity": 70.0,
+          "source": "short",
+          "issued_at": "2026-12-26T17:00+09:00",
+          "pop_issued_at": "2026-12-26T17:00+09:00"
         }
       ]
     }
