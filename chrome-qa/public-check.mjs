@@ -16,7 +16,8 @@ try{
   await ctx.route('**/*',async route=>{
     const r=route.request(),url=new URL(r.url());
     if(!url.username&&!url.password&&!r.redirectedFrom()){
-      if(r.method()==='GET'&&(url.origin===staff||url.href.startsWith(base))&&
+      const publicFeed=url.origin===owner&&(/^\/run\/(weather_data|training_schedule)\.json$/.test(url.pathname)||/^\/run\/assets\/training\/current\/[a-z]+\.webp$/.test(url.pathname));
+      if(r.method()==='GET'&&(url.origin===staff||url.href.startsWith(base)||publicFeed)&&
          !url.pathname.includes('/api/')&&!url.pathname.endsWith('/yeomyeong/'))return route.continue();
       if(url.href===api&&r.method()==='OPTIONS')return route.continue();
       if(url.href===api&&r.method()==='POST'&&!posts){
@@ -60,7 +61,7 @@ try{
   console.log('API status',response.status(),'exact CORS',response.headers()['access-control-allow-origin']===owner);
   assert.equal(response.status(),200);assert.equal(response.headers()['access-control-allow-origin'],owner);
   const data=await response.json();
-  assert(data.ok===false&&data.code==='denied'&&!data.devices);
+  assert(data.ok===false&&data.code==='denied'&&!data.devices);console.log('PASS explicit denial and no device records');
   await p.locator('#ownerError').filter({hasText:'최고관리자 파일'}).waitFor();
   assert(await p.locator('#ownerArea').isHidden());
   assert.equal(posts,1);assert.equal(blocked,0);assert.equal(errors,0);
