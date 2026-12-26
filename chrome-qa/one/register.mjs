@@ -8,7 +8,7 @@ let firstLink=takeLink();
 const joinText=text=>{$('joinInfo').textContent=text};
 const embedded=/KAKAOTALK|; wv\)|FBAN|Instagram/i.test(navigator.userAgent);
 function clearInvite(){
-  invitation='';$('redeem').hidden=$('handoff').hidden=$('manualLink').hidden=true;
+  invitation='';$('redeem').hidden=$('openChrome').hidden=$('handoff').hidden=$('manualLink').hidden=true;
   $('manualLink').value='';
 }
 async function acceptLink(hash){
@@ -22,6 +22,7 @@ async function acceptLink(hash){
   invitation=hash;
   if(embedded){
     joinText('카톡 안에서는 등록하지 않습니다. 링크를 복사해 Chrome이나 Safari 주소창에 붙여넣으세요.');
+    $('openChrome').hidden=!/Android/i.test(navigator.userAgent);
     $('handoff').hidden=false;
   }else{
     joinText('등록하면 최신 명단을 받고 얼굴 인식 모델(약 50 MB)을 자동 설치합니다. Wi-Fi 사용을 권장합니다.');
@@ -30,6 +31,11 @@ async function acceptLink(hash){
 }
 window.addEventListener('hashchange',()=>{const hash=takeLink();if(starting)firstLink=hash;else acceptLink(hash)});
 window.addEventListener('pagehide',clearInvite);
+$('openChrome').onclick=event=>{
+  if(!event.isTrusted||!embedded||!invitation||!/Android/i.test(navigator.userAgent))return;
+  joinText('Chrome이 열리지 않으면 링크를 복사해 Chrome 주소창에 붙여넣으세요.');
+  location.href='intent://'+location.host+location.pathname+invitation+'#Intent;scheme=https;package=com.android.chrome;end';
+};
 $('handoff').onclick=async()=>{
   const link=location.origin+location.pathname+invitation;
   try{await navigator.clipboard.writeText(link);joinText('복사했습니다. Chrome 또는 Safari 주소창에 붙여넣으세요.')}

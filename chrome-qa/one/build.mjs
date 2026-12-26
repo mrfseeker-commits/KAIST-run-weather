@@ -26,6 +26,9 @@ block(oh,'일회용 초대 파일 발급','</p>',`일회용 초대 링크 만들
   <p class="fine">한 기기당 링크 하나 · 발급 후 15분 · 대기 포함 최대 20대. 먼저 등록한 사람이 명단을 받습니다. 카톡 1:1로만 보내세요. 링크를 잃어버리면 취소 후 다시 발급하세요.`);
 patch(oh,'운영진에게는 개별 초대와 회원 자료가 없는 인식 전용 파일만 전달하세요.','운영진에게는 일회용 초대 링크만 전달하세요.');
 block(sh,'    <h2>내 기기 연결','  </div>\n</section>',one('register.html'));
+patch(sh,'<input id="models" type="file" hidden accept=".bin">','');
+patch(js,'사진을 보며 직접 입력하거나, 인식 전용 파일로 인식을 설정하세요.','모델 설치를 다시 시도하세요.');
+patch(js,'인식 자료가 없습니다. 코드를 다시 입력해 주세요.','앱을 다시 열어 인식 모델을 설치하세요.');
 patch(sh,'처음 한 번 인식 전용 파일을 불러오세요.','모델 설치를 다시 시도하세요.');
 block(sh,'<button id="setup"','</button>','<button id="setup" class="small">설치 재시도');
 block(js,"$('redeem').onclick","$('refreshTeam').onclick",one('link.mjs')+one('register.mjs'));
@@ -52,6 +55,8 @@ patch('edge/entry.mjs',"if(p==='/health'){",`if(p==='/models/${key}'){
       }});
     }
     if(p==='/health'){`);
+// Same overlay can be applied to a disposable release staging copy without the test harness.
+if(process.argv.includes('--app-only'))process.exit(0);
 const lab='edge/edge-lab.mjs';
 patch(lab,"if(path==='/api/team'&&role==='staff')", "if((path==='/api/team'||path.startsWith('/models/'))&&role==='staff')");
 patch(lab,'{DB:db}',`{DB:db,MODELS:{async get(name){

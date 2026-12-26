@@ -40,6 +40,7 @@ PY
 node edge/prepare.mjs
 node one/build.mjs
 node one/check.mjs
+node --test team/tests/flow.test.mjs
 # Each process provisions its own ephemeral DB, ports and Chrome contexts.
 out=$(mktemp)
 trap 'rm -f "$out"' EXIT
