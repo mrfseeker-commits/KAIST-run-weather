@@ -25,11 +25,14 @@ python3 - <<'PY'
 import json, hashlib, pathlib, subprocess
 folder = pathlib.Path('fixtures')
 for item in json.loads((folder / 'photos.json').read_text()):
-    assert item['file'] in {'a.jpg','b.jpg','c.jpg'}
+    assert item['file'] in {'a.jpg','b.jpg','c.jpg','d.jpg','e.png'}
     assert item['raw'].startswith('https://raw.githubusercontent.com/ageitgey/face_recognition/')
     data = subprocess.check_output(['curl', '-fsS', '--retry', '2', '--max-time', '40', item['raw']])
     assert len(data)==item['bytes'] and hashlib.sha256(data).hexdigest()==item['sha256']
     (folder / item['file']).write_bytes(data)
     print('Public fixture verified', item['file'], len(data))
 PY
+echo '== Improvement inbox in Google Chrome =='
+node runner.mjs --inbox
+echo '== Existing Chrome regression suite in a new lab =='
 node runner.mjs

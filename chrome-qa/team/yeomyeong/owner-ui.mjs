@@ -1,3 +1,4 @@
+import {mountInbox} from './inbox-owner.mjs';
 import {controller,ownerCredential,error} from './team-client.mjs';
 import {deviceStore} from './device-store.mjs';
 import {modelFile} from './models.mjs';
@@ -6,7 +7,7 @@ function download(blob,name){
   const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;
   document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),15000);
 }
-export function ownerUI({readVerified,boot,sync}){
+export function ownerUI({readVerified,boot,sync,commit,backup,comparePhoto}){
   let admin=null,busy=false,queued=false;
   const storage=deviceStore('owner');
   const status=(message,bad=false)=>{$('teamMsg').textContent=message;$('teamMsg').classList.toggle('issue',bad)};
@@ -23,7 +24,7 @@ export function ownerUI({readVerified,boot,sync}){
       const revoke=document.createElement('button');revoke.className='small danger';revoke.textContent='권한 회수';
       revoke.onclick=()=>task(async()=>{
         if(!confirm(device.label+' 기기의 권한을 회수할까요? 앞으로 명단을 받거나 앱에서 게시할 수 없습니다.'))return;
-        await admin.revoke(device.id,state.version);await showList();
+        await admin.revoke(device.id,state.version);inbox.reset();await showList();
         status('회수 완료 · 서버 접근이 차단됐습니다. 이미 열린 화면은 다음 권한 확인 때 잠깁니다.');
       });
       row.append(alias,revoke);out.append(row);
@@ -80,6 +81,8 @@ export function ownerUI({readVerified,boot,sync}){
       finally{$('ownerFile').value='';btn.disabled=false}
     };
   }
+  const inbox=mountInbox({getAdmin:()=>admin,readVerified,commit,backup,comparePhoto,
+    publish:update,run:task});
   $('pushTeam').onclick=()=>task(async()=>{status('동기화한 원본을 확인합니다.');await sync();queued=false;await update()});
   $('issue').onclick=()=>task(async()=>{
     const input=$('alias');
@@ -95,6 +98,6 @@ export function ownerUI({readVerified,boot,sync}){
     download(await modelFile(),'Yeomyeong_Models.bin');
     status('인식 모델만 내보냈습니다. 회원 자료와 연결 정보는 들어 있지 않습니다.');
   });
-  $('signOutOwner').onclick=()=>task(async()=>{await storage.clear();admin=null;location.reload()});
+  $('signOutOwner').onclick=()=>task(async()=>{await storage.clear();inbox.reset();admin=null;location.reload()});
   return {afterSync,start};
 }

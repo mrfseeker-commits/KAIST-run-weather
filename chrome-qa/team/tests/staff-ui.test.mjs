@@ -153,6 +153,8 @@ async function start(){
   // operations, session service and external cafe bridge are test doubles.
   const deps={
     'staff.mjs':source,
+    'inbox-staff.mjs':await read('../yeomyeong/inbox-staff.mjs'),
+    'inbox-codec.mjs':await read('../yeomyeong/inbox-codec.mjs'),
     'staff-session.mjs':'export const openStaff=mock.openStaff;',
     'core.mjs':"export {matchFaces} from './matcher.mjs'; export const detectFaces=mock.detect;",
     'matcher.mjs':await read('../inputs/yeomyeong/core.mjs'),

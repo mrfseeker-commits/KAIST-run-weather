@@ -1,9 +1,14 @@
 // Node.js 24. Only the server opens the database. No client-side decryption
 // key or plaintext roster belongs in a request to this service.
-import {createHash} from 'node:crypto';
+import {createHash,randomBytes} from 'node:crypto';
 import {DatabaseSync} from 'node:sqlite';
 import {openSync, closeSync} from 'node:fs';
 
+const INBOX_TTL = 30 * 24 * 60 * 60 * 1000;
+const LEASE = 120000;
+const INBOX_MAX = 200, DEVICE_MAX = 25;
+// inbox-codec.mjs caps the entire encoded envelope at 100,000 ASCII bytes.
+const PROPOSAL_BYTES = 100000 / 4 * 3;
 const TTL = 15 * 60 * 1000;
 const MAX_DEVICES = 20;
 const BOX_BYTES = 3 * 1024 * 1024;
@@ -19,6 +24,10 @@ const exact = (o,keys) => record(o) && Object.keys(o).length === keys.length &&
   keys.every(k=>Object.hasOwn(o,k));
 
 const operations = new Map([
+  ['propose', ['device',['id','seq','rid','box']]],
+  ['inbox',   ['owner',[]]],
+  ['review',  ['owner',['action','rids']]],
+  ['finish',  ['owner',['batch','action']]],
   ['list',    ['owner',[]]],
   ['invite',  ['owner',['id','label','invite','expected']]],
   ['revoke',  ['owner',['id','expected']]],
@@ -34,16 +43,16 @@ function cleanLabel(value){
   return [...label].length<=48 ? label : '';
 }
 
-function boxError(s){
+function boxError(s,max=BOX_BYTES){
   if(typeof s!=='string')return 'invalid';
-  if(s.length>BOX_CHARS)return 'limit';
+  if(s.length>4*Math.ceil(max/3))return 'limit';
   if(s.length%4 || s.length<40 || !/^[A-Za-z0-9+/]+={0,2}$/.test(s))return 'invalid';
   // Buffer accepts unpadded or non-canonical input. Check tail padding bits too.
   const tail=s.slice(-4);
   if(Buffer.from(tail,'base64').toString('base64')!==tail)return 'invalid';
   const size=Buffer.byteLength(s,'base64');
   if(size<28)return 'invalid'; // 12-byte IV and 16-byte authentication tag
-  if(size>BOX_BYTES)return 'limit';
+  if(size>max)return 'limit';
   return null;
 }
 
@@ -75,6 +84,20 @@ function open(database){
         device TEXT REFERENCES team_devices(id),
         CHECK((role='owner')=(device IS NULL)),
         UNIQUE(role,device)
+      ) STRICT;
+      CREATE TABLE IF NOT EXISTS team_inbox(
+        rid TEXT PRIMARY KEY, device TEXT NOT NULL REFERENCES team_devices(id),
+        seq INTEGER NOT NULL, box TEXT NOT NULL, created INTEGER NOT NULL, expires INTEGER NOT NULL,
+        held INTEGER NOT NULL DEFAULT 0 CHECK(held IN (0,1)), batch TEXT
+      ) STRICT;
+      CREATE INDEX IF NOT EXISTS team_inbox_batch ON team_inbox(batch);
+      CREATE TABLE IF NOT EXISTS team_batches(
+        batch TEXT PRIMARY KEY, size INTEGER NOT NULL, deadline INTEGER NOT NULL,
+        outcome TEXT CHECK(outcome IN ('approve','release','cancel')), finished INTEGER
+      ) STRICT;
+      CREATE TABLE IF NOT EXISTS team_decisions(
+        rid TEXT PRIMARY KEY, status TEXT NOT NULL CHECK(status IN ('approved','rejected','expired','revoked')),
+        at INTEGER NOT NULL
       ) STRICT;
       CREATE UNIQUE INDEX IF NOT EXISTS team_one_owner ON team_tokens(role) WHERE role='owner';
     `);
@@ -110,8 +133,114 @@ export function initOwner(database,adminToken){
   }catch{return error('internal')}finally{db?.close()}
 }
 
+// Every entry point, including timer cleanup, runs in the caller's SQLite
+// BEGIN IMMEDIATE transaction. A batch owns every selected row or none of them.
+// The queue never advances the roster version or receives a decryption key.
+function createInbox(db){
+  const stmt=sql=>db.prepare(sql);
+  const find=stmt('SELECT device,seq,batch,held FROM team_inbox WHERE rid=?');
+  const matches=stmt('SELECT 1 FROM team_inbox WHERE rid=? AND box=?');
+  const decided=stmt('SELECT 1 FROM team_decisions WHERE rid=?');
+  const decision=stmt('INSERT INTO team_decisions(rid,status,at) VALUES(?,?,?)');
+  const remove=stmt('DELETE FROM team_inbox WHERE rid=?');
+  const close=stmt('UPDATE team_batches SET outcome=?,finished=? WHERE batch=? AND outcome IS NULL');
+  const unlock=stmt('UPDATE team_inbox SET batch=NULL WHERE batch=?');
+  const hold=stmt('UPDATE team_inbox SET held=1 WHERE rid=? AND batch IS NULL AND held=0');
+  const reserve=stmt('UPDATE team_inbox SET batch=? WHERE rid=? AND batch IS NULL');
+  const current=stmt("SELECT seq FROM team_devices WHERE id=? AND state='active'");
+  const pending=stmt(`SELECT q.device AS id,q.seq,q.rid,q.box,q.created,q.expires,d.label,
+      CASE WHEN q.batch IS NOT NULL THEN 'reserved' WHEN q.held THEN 'held' ELSE 'pending' END AS status
+      FROM team_inbox q JOIN team_devices d ON q.device=d.id WHERE d.state='active'
+      ORDER BY q.created,q.rid`);
+  const history=stmt('SELECT rid,status,at FROM team_decisions ORDER BY at DESC,rowid DESC LIMIT 100');
+  const overdue=stmt('SELECT rid,batch FROM team_inbox WHERE expires<=?');
+  const disabled=stmt('SELECT rid,batch FROM team_inbox WHERE device=?');
+  const leases=stmt('SELECT batch FROM team_batches WHERE outcome IS NULL AND deadline<=?');
+  const cleanHistory=stmt('DELETE FROM team_decisions WHERE at<=?');
+  const cleanBatches=stmt('DELETE FROM team_batches WHERE finished<=?');
+  function once(result){
+    if(result.changes!==1)throw Error('inbox transaction invariant');
+  }
+  function retire(rid,status,time){
+    once(remove.run(rid));
+    once(decision.run(rid,status,time));
+  }
+  function invalidate(rows,status,time){
+    // Expiration/revocation cancels the entire reservation before removal.
+    // Other participants return to their original pending/held states.
+    for(const batch of new Set(rows.map(row=>row.batch).filter(Boolean))){
+      once(close.run('cancel',time,batch));
+      unlock.run(batch);
+    }
+    for(const {rid} of rows)retire(rid,status,time);
+  }
+  function prune(time){
+    cleanHistory.run(time-INBOX_TTL);
+    cleanBatches.run(time-INBOX_TTL);
+    invalidate(overdue.all(time),'expired',time);
+    for(const {batch} of leases.all(time)){
+      once(close.run('cancel',time,batch));
+      unlock.run(batch);
+    }
+  }
+  function propose({id,rid,seq,box},time){
+    if(!validId(rid)||!integer(seq)||seq===0)return error('invalid');
+    if(current.get(id)?.seq!==seq)return error('conflict');
+    const issue=boxError(box,PROPOSAL_BYTES);
+    if(issue)return error(issue);
+    if(Buffer.byteLength(box,'base64')<=28)return error('invalid');
+    const old=find.get(rid);
+    if(old)return old.device===id&&old.seq===seq&&matches.get(rid,box)?{ok:true}:error('conflict');
+    if(decided.get(rid))return error('conflict');
+    const counts=stmt('SELECT count(*) AS total,count(*) FILTER (WHERE device=?) AS own FROM team_inbox').get(id);
+    if(counts.total>=INBOX_MAX||counts.own>=DEVICE_MAX)return error('limit');
+    once(stmt('INSERT INTO team_inbox(rid,device,seq,box,created,expires) VALUES(?,?,?,?,?,?)')
+      .run(rid,id,seq,box,time,time+INBOX_TTL));
+    return {ok:true};
+  }
+  function review({action,rids},time){
+    if(!['hold','reject','reserve'].includes(action)||!Array.isArray(rids)||rids.length===0)
+      return error('invalid');
+    if(rids.length>INBOX_MAX)return error('limit');
+    if(!rids.every(validId)||new Set(rids).size!==rids.length)return error('invalid');
+    for(const rid of rids){
+      const row=find.get(rid);
+      if(!row||row.batch||!current.get(row.device)||(action==='hold'&&row.held))return error('conflict');
+    }
+    if(action==='reserve'){
+      const batch=randomBytes(16).toString('hex');
+      once(stmt('INSERT INTO team_batches(batch,size,deadline) VALUES(?,?,?)').run(batch,rids.length,time+LEASE));
+      for(const rid of rids)once(reserve.run(batch,rid));
+      return {ok:true,batch};
+    }
+    for(const rid of rids){
+      if(action==='hold')once(hold.run(rid));
+      else retire(rid,'rejected',time);
+    }
+    return {ok:true};
+  }
+  function finish({action,batch},time){
+    if(!validId(batch)||!['approve','release','check'].includes(action))return error('invalid');
+    const lease=stmt('SELECT size,outcome,deadline FROM team_batches WHERE batch=?').get(batch);
+    if(!lease)return error('conflict');
+    if(lease.outcome)return lease.outcome===action?{ok:true}:error('conflict');
+    const rows=stmt('SELECT rid,device FROM team_inbox WHERE batch=?').all(batch);
+    if(lease.deadline<=time||rows.length!==lease.size||rows.some(row=>!current.get(row.device)))
+      return error('conflict');
+    if(action==='check')return {ok:true};
+    once(close.run(action,time,batch));
+    if(action==='release')unlock.run(batch);
+    else for(const {rid} of rows)retire(rid,'approved',time);
+    return {ok:true};
+  }
+  return {prune,propose,review,finish,
+    revoke:(id,time)=>invalidate(disabled.all(id),'revoked',time),
+    list:()=>({ok:true,items:pending.all().map(row=>({...row})),history:history.all().map(row=>({...row}))})};
+}
+
 export function createService({database,now=Date.now}){
   const db=open(database);
+  const inbox=createInbox(db);
   const stmt=sql=>db.prepare(sql);
   const state=stmt('SELECT version,tag FROM team_state WHERE singleton=1');
   const actor=stmt(`SELECT t.role,t.device,d.state FROM team_tokens t
@@ -135,13 +264,14 @@ export function createService({database,now=Date.now}){
 
   function processRequest(b,op){
     const time=now();
-    if(!integer(time)||!integer(time+TTL))return error('internal');
+    if(!integer(time)||!integer(time+INBOX_TTL))return error('internal');
     // Prune expired pending records before checking the owner's compare-and-swap.
     // A previous publish plan which included them must be recomputed.
     if(expire.run(time).changes)advance.run();
     const [role,keys]=op;
     const who=validateRole(b.token,role);
     if(!who)return error('denied');
+    inbox.prune(time);
     if(!exact(b,['op','token',...keys]))return error('invalid');
     if(keys.includes('id')&&!validId(b.id))return error('invalid');
     if(role!=='owner' && who.device!==b.id)return error('denied');
@@ -151,6 +281,10 @@ export function createService({database,now=Date.now}){
       if(version!==b.expected)return error('conflict');
     }
     switch(b.op){
+      case 'propose':return inbox.propose(b,time);
+      case 'inbox':return inbox.list();
+      case 'review':return inbox.review(b,time);
+      case 'finish':return inbox.finish(b,time);
       case 'list':
         return {ok:true,version,tag,devices:list.all().map(({id,label,state,expires,seq})=>
           ({id,label,active:state==='active',expires,seq}))};
@@ -167,6 +301,7 @@ export function createService({database,now=Date.now}){
       case 'revoke':{
         const d=lookup.get(b.id);
         if(!d || d.state==='revoked')return error('denied');
+        inbox.revoke(b.id,time);
         revoke.run(b.id);
         break;
       }
@@ -210,6 +345,14 @@ export function createService({database,now=Date.now}){
   }
 
   let closed=false;
+  const cleanup=setInterval(()=>{
+    if(closed)return;
+    transaction(db,()=>{
+      const time=now();
+      if(integer(time))inbox.prune(time);
+    });
+  },60000);
+  cleanup.unref?.();
   return {
     dispatch(body){
       try{
@@ -219,7 +362,7 @@ export function createService({database,now=Date.now}){
         return transaction(db,()=>processRequest(body,operations.get(body.op)));
       }catch{return error('internal')}
     },
-    close(){if(!closed){db.close();closed=true}}
+    close(){if(!closed){clearInterval(cleanup);db.close();closed=true}}
   };
 }
 

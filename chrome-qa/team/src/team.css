@@ -17,3 +17,31 @@ summary.team-bar{min-height:48px;cursor:pointer}.team-title{display:flex;gap:8px
 #teamMsg.issue{color:#a54416}#teamAdmin{padding-top:0}
 #reanalyze{margin-top:8px;width:100%}
 .demo{font-weight:700;font-size:13px;color:#7c370a;text-align:center;background:#fff1d7;padding:8px 12px}
+#reviewInbox .team-body{gap:14px}
+#reviewZone:not([hidden]),#reviewSummary:not([hidden]),#proposals,.reviewGroup{display:grid;gap:12px;grid-template-columns:minmax(0,1fr)}
+#reviewInbox :is(p,h3,h4){margin:0}
+#reviewInbox .pair{align-items:stretch;gap:8px}
+#reviewInbox .pair button{min-width:0;flex:1;white-space:normal}
+#reviewInbox .check,.reviewCandidate,.reviewComparison{display:flex;gap:10px;align-items:center;cursor:pointer;line-height:1.55}
+#reviewInbox .check{font-size:14px}
+#reviewInbox input[type=checkbox]{width:21px;height:21px;flex:none;padding:0;accent-color:var(--green)}
+.reviewGroup{padding-top:12px;border-top:1px solid var(--line);gap:9px}
+.reviewCandidate{border:1px solid var(--line);border-radius:15px;padding:10px;background:#fff;overflow-wrap:anywhere}
+.reviewCandidate:has(input:checked){background:#eff9f3;border-color:#007157}
+.reviewCandidate img{width:clamp(60px,18vw,92px);height:auto;aspect-ratio:1;border-radius:10px}
+.reviewCandidate span,.reviewCandidate strong{display:block}
+.reviewCandidate strong{font-size:15px}
+.reviewCandidate span,.reviewComparison{font-size:13px;color:#435f55}
+.reviewCandidate .problem,#inboxMessage.issue,#compareResults.issue{color:#9b3e1a;font-weight:650}
+#inboxMessage{font-size:14px;color:#006855}
+#reviewSummary{border:1px solid #c4dbd0;background:#f3f9f3;padding:14px;border-radius:14px}
+#reviewSummary h3{font-size:18px}
+.reviewComparison{padding:6px 0;cursor:default}
+.reviewComparison canvas{max-width:58px;height:auto;border-radius:8px}
+#decisionLog{font-size:14px;padding-top:12px;border-top:1px solid var(--line)}
+#decisions{max-height:180px;overflow:auto;font-variant-numeric:tabular-nums}
+#decisions p{padding:6px 0}
+#decisionLog summary{cursor:pointer;font-weight:650}
+#reviewInbox :focus-visible{outline:3px solid #a4671d;outline-offset:2px}
+#requestCount,#pickedCount{white-space:nowrap;font-size:13px}
+@media(max-width:390px){#reviewInbox .team-body{padding:12px}.reviewCandidate{gap:7px;padding:8px}}

@@ -1,4 +1,5 @@
 import {randomHex,asGallery,openBox} from './team-codec.mjs';
+import {sealProposal} from './inbox-codec.mjs';
 import {parse,request,hex,ensure,error} from './team-transport.mjs';
 import {deviceStore} from './device-store.mjs';
 export function openStaff({onRoster,onLock,onStatus,send=request,store=deviceStore('staff'),
@@ -93,6 +94,15 @@ export function openStaff({onRoster,onLock,onStatus,send=request,store=deviceSto
   // The publishing bridge receives only the scoped device token; the
   // decryption key is never included in a network request.
   const proof=()=>{ensure(isActive()&&credential,'denied');const {id,token,seq}=credential;return {id,token,seq}};
+  async function propose(payload){
+    const current=credential,ticket=epoch,{id,token,seq}=proof(),rid=randomHex(16);
+    const valid=()=>isActive()&&credential===current&&ticket===epoch&&seq===current.seq&&!stopped;
+    const box=await sealProposal(current.key,{id,seq,rid},payload);
+    ensure(valid(),'changed');
+    await send({op:'propose',id,token,seq,rid,box});
+    ensure(valid(),'changed');
+    return true;
+  }
   function stop(){stopped=true;++epoch;credential=null;live=false;clearTimeout(expiry);clearInterval(watch);channel?.close()}
-  return {start,refresh,redeem,disconnect,isActive,proof,stop};
+  return {start,refresh,redeem,disconnect,isActive,proof,propose,stop};
 }

@@ -19,11 +19,12 @@ h=splice(h,'<button id="syncStatus"','<section class="block" id="draft"');
 h=splice(h,'<button id="backgroundEdit"','</section>');
 h=splice(h,'<div id="setupBar"','<div id="board"',`<div id="setupBar" hidden><div><strong>얼굴 인식 준비</strong><p>처음 한 번 인식 전용 파일을 불러오세요.</p></div><button id="setup" class="small">설정</button><input id="models" type="file" hidden accept=".bin"></div>
 <button id="reanalyze" hidden>최신 명단으로 다시 인식</button>\n`);
-h=splice(h,'<div class="privacy">','</main>',`<p class="privacy">얼굴은 이 기기에서 분석합니다. 게시할 때만 선택한 사진과 확인한 명단, 후기를 전달합니다. 인터넷 연결이 끊기면 명단과 작성 화면이 초기화됩니다.</p>\n`);
+h=splice(h,'<div class="privacy">','</main>',`<p class="privacy">얼굴은 이 기기에서 분석합니다. 게시할 때 선택한 사진과 명단, 후기를 전달합니다. 개선 요청은 얼굴별 동의를 확인할 때만 별도로 전송합니다. 인터넷 연결이 끊기면 명단과 작성 화면이 초기화됩니다.</p>\n`);
 put('staff.html',h.replace('</footer>','</footer></div>').replace('./app.mjs?v=ym14','./staff.mjs').replace('여명달리기 · 훈련 출석 등록 도우미','여명달리기 · 운영진 출석'));
 put('team.css',src('team.css'));
 const original=load('app.mjs');
 let s=splice(original,'import {checkRelease}',"import {createAlbum}",`import {openStaff} from './staff-session.mjs';
+import {proposalPanel} from './inbox-staff.mjs';
 import * as P from './models.mjs';
 import {detectFaces,matchFaces} from './core.mjs';
 import {loginCafe,callCafe} from './cafe-auth.mjs';
@@ -57,6 +58,9 @@ s=s.replace("if(!selected||!ready||busy)return;","if(!selected||!ready||busy||!a
 s=s.replace("  copying=true;renderPost();","  const copyGeneration=generation;copying=true;renderPost();")
 .replace("    await navigator.clipboard.writeText(value);","    await navigator.clipboard.writeText(value);if(copyGeneration!==generation||!session.isActive())return;")
 .replace("    const area=el('textarea');","    if(copyGeneration!==generation||!session.isActive())return;\n    const area=el('textarea');");
+s=s.replace("input.value=n;go()","input.value=n;input.dispatchEvent?.(new Event('input'));go()")
+  .replace("view((i+1)+'번 얼굴 확인',portrait(f),a,picker(a,other),",src('staff-proposal.js'))
+  .replace("action('오늘 명단에 반영',()=>set(validated())),","action('오늘 명단에 반영',attend),");
 put('staff.mjs',s);
 for(const a of ['naver.mjs','naver.html','app.css','album.mjs','core.mjs','icon.svg','icon192.png','icon512.png','sunrise.svg','ort.wasm.bundle.min.mjs','ort-wasm-simd-threaded.mjs'])copy(input+a,out+a);
 let p=load('pack.mjs').slice(load('pack.mjs').indexOf('const packFiles'));
@@ -85,12 +89,18 @@ owner=owner.replace("}).finally(()=>{syncJob=null;applying=false});",
 owner=splice(owner,"  if('serviceWorker' in navigator){","// All sign-in","  $('offline').textContent='최고관리자 전용 · 개인 동기화 후 운영진 명단 갱신';\n}\n");
 owner=owner.replace("다른 날 밝게", "공유 기기가 있으면 운영진에게 인식용 특징값도 전달됩니다. 다른 날 밝게")
 .replace("개인 연결 파일을 전달하지 마세요. 암호화 백업은 연결 정보가 없는 별도 사본입니다. 이후 변경이나 삭제는 자동 반영되지 않습니다.","개인 연결 파일이나 회원 백업을 전달하지 마세요. 운영진 관리에서 일회용 초대를 발급하세요.");
+owner=owner.replace("  if(!record)throw Error(slot===","  if(!record&&slot==='approval')throw Error('이 기기에 승인 전 백업이 없습니다.');\n  if(!record)throw Error(slot===")
+ .replace("view(slot==='migration'?", "view(slot==='approval'?'일괄 승인 전 백업 내보내기':slot==='migration'?")
+ .replace("a.download=(slot==='migration'?", "a.download=(slot==='approval'?'Yeomyeong_PreApproval_':slot==='migration'?");
 put('owner-app.mjs',owner);
 let adminPage=html.replace('<header>',src('owner-header.html')+'<header>')
 .replace('</footer>','</footer></div>').replace('./app.mjs?v=ym14','./owner-app.mjs')
 .replace(/<p>운영진은 최초 설정.*<\/p>/,'<p>운영진에게는 개별 초대와 회원 자료가 없는 인식 전용 파일만 전달하세요.</p>');
 put('owner.html',adminPage);
 for(const a of ['drive.mjs','vault.mjs','merge.mjs','sync.mjs','pack.mjs','preview.mjs','recovery.mjs','gate.mjs'])copy(input+a,out+a);
+put('recovery.mjs',load('recovery.mjs')
+  .replace("store.delete('migration')","store.delete('migration');store.delete('approval')")
+  .replace("['previous','migration']","['previous','migration','approval']"));
 // The original Naver authorization flow remains separate from the team proof.
 // The staff app passes the latter only to the same-origin team bridge.
 let cafe=load('cafe-auth.mjs').replace(/const endpoint=.*;/,"const endpoint='/api/cafe';")

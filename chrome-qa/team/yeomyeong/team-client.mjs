@@ -1,4 +1,5 @@
 import {project,deriveKey,sealBox,tagFor,randomHex} from './team-codec.mjs';
+import {openProposal,memberBinding} from './inbox-codec.mjs';
 const encoder=new TextEncoder();
 import {request,parse,ensure,hex} from './team-transport.mjs';
 export {error} from './team-transport.mjs';
@@ -27,6 +28,8 @@ export function controller(credential,send=request){
     const source=await readVerified();
     ensure(source&&typeof source.validate==='function'&&!source.gallery?.migrated,'changed');
     const dto=project(source.gallery);
+    const members=new Map(source.gallery.members.map(p=>[p.name,p]));
+    for(const row of dto.rows)row.binding=await memberBinding(secret,members.get(row.name));
     const tag=await tagFor(secret,dto);
     const summary={count:devices.length,members:dto.rows.length,version};
     if(tag===state.tag&&devices.every(d=>d.seq>0))return {...summary,same:true};
@@ -58,5 +61,21 @@ export function controller(credential,send=request){
     }
   }
   const revoke=(id,expected)=>admin('revoke',{id,expected});
-  return {invite,list,publish,revoke};
+  async function inbox(){
+    const result=await admin('inbox');
+    ensure(Array.isArray(result.items)&&result.items.length<=200&&Array.isArray(result.history));
+    const items=[];
+    for(const item of result.items){
+      const {id,rid,seq,label,status,created,expires}=item;
+      ensure(hex(id,32)&&hex(rid,32)&&['pending','held','reserved'].includes(status));
+      let data=null;
+      try{data=await openProposal(await deriveKey(secret,id),item)}catch{}
+      items.push({id,rid,seq,label,status,created,expires,data});
+    }
+    return {items,history:result.history};
+  }
+  const review=(action,rids)=>admin('review',{action,rids});
+  const finish=(action,batch)=>admin('finish',{action,batch});
+  const binding=member=>memberBinding(secret,member);
+  return {list,publish,invite,revoke,inbox,review,finish,binding};
 }

@@ -6,6 +6,7 @@ import {stat} from 'node:fs/promises';
 
 // Keep Playwright's verbose request and protocol logs out of CI, even on failure.
 for(const key of ['DEBUG','PWDEBUG','PLAYWRIGHT_DEBUG_LOG'])delete process.env[key];
+let proposals=0,inboxGuard=false;
 let lab,browser,step='연습 서버 준비',passed=0,external=0,errors=0,guard=false;
 const check=condition=>{if(!condition)throw Error('검증 실패')};
 const completed=()=>console.log('통과',++passed,step);
@@ -35,6 +36,24 @@ async function visit(role){
     }
     if(staff&&u.pathname==='/api/personal-drive'){
       errors++;return route.abort();
+    }
+    if(staff&&req.method()==='POST'&&u.pathname==='/api/team'){
+      const b=req.postDataJSON();
+      if(b.op==='propose'){
+        proposals++;
+        if(Object.keys(b).sort().join()!=='box,id,op,rid,seq,token'||!/^[A-Za-z0-9+/=]{40,100000}$/.test(b.box)){
+          errors++;return route.abort();
+        }
+      }
+      if(!inboxGuard&&b.op==='read'){
+        for(const op of ['inbox','review','finish']){
+          const denied=await route.fetch({postData:{op,token:b.token},maxRedirects:0,timeout:6000});
+          const data=await denied.json();
+          if(data.code!=='denied'||data.ok!==false||data.items)errors++;
+          await denied.dispose();
+        }
+        inboxGuard=errors===0;
+      }
     }
     // Send a read-only administrator operation with the lab device's real
     // read credential. This independent request must be rejected by the server.
@@ -149,6 +168,155 @@ async function search(page,expected){
   await page.fill('#manual','');
 }
 
+async function inboxFlow(owner,staff,initialWrites){
+  const clickFace=async(position,name)=>{
+    await staff.locator('#faces .entry').nth(position).click();
+    await staff.locator('#panel input[type=text]').first().fill(name);
+    await staff.locator('#proposalConsent').check();
+    await staff.locator('#panel canvas[aria-label]').waitFor({state:'visible',timeout:5000});
+    await button(staff,'오늘 명단에 반영').click();
+    await staff.locator('#sheet').waitFor({state:'hidden',timeout:8000});
+    await visible(staff,'#toast','개선 요청을 보냈습니다');
+  };
+  const group=async expected=>{
+    if(await staff.locator('#photo').isVisible()){
+      await staff.click('#reset');await button(staff,'초기화').click();
+      await staff.locator('#photo').waitFor({state:'hidden'});
+    }
+    await staff.setInputFiles('#library',lab.photoD);
+    await visible(staff,'#status','얼굴 2명',55000);
+    check(await staff.locator('#faces .entry').count()===2);
+    const names=await staff.locator('#faces .name').allTextContents();
+    check(JSON.stringify(names)===JSON.stringify(expected));
+  };
+  const reload=async n=>{
+    await owner.click('#loadInbox');
+    await visible(owner,'#requestCount','미처리 '+n+'건');
+    await owner.locator('#loadInbox:enabled').waitFor();
+  };
+  const pick=name=>owner.locator('.reviewGroup').filter({hasText:name}).locator('input[type=checkbox]').first();
+  const preview=async n=>{
+    await owner.click('#previewBatch');
+    await visible(owner,'#reviewTitle',n+'건');
+    check(await owner.locator('#confirmBatch').isDisabled());
+  };
+  const approve=async n=>{
+    await owner.check('#approvalConfirm');await owner.click('#confirmBatch');
+    await visible(owner,'#inboxMessage','승인 완료 · 표본 '+n+'건 추가');
+  };
+  step='운영진의 요청함·승인 접근 차단, 동의 없는 출석은 접수 0건';
+  check(proposals===0&&inboxGuard&&errors===0&&await staff.locator('#reviewInbox,#confirmBatch').count()===0);
+  await owner.click('#reviewInbox > summary');
+  await visible(owner,'#requestCount','미처리 0건');
+  check(await owner.locator('.reviewCandidate').count()===0);completed();
+
+  step='별도 단체사진 D에서 등록된 첫 번째 인물만 추천';
+  await group(['가상회원가']);completed();
+  step='표본 B와 미인식 C 접수, 원본 변화 및 평문 노출 없음';
+  await analyze(staff,lab.photoB,true);await clickFace(0,'가상회원가');
+  await analyze(staff,lab.photoC,false);await clickFace(0,'가상회원나');
+  check(proposals===2&&errors===0&&lab.stats().writes===initialWrites);
+  await reload(2);await visible(owner,'#proposals','다른 모습');await visible(owner,'#proposals','미인식');
+  check(await owner.locator('.reviewCandidate img').count()===2);
+  await visible(owner,'#badge','얼굴 등록 1명 · 회원 3명');
+  await group(['가상회원가']);completed();
+
+  step='신규 회원 제안 분리, 보류 후에도 원본과 인식 결과 유지';
+  await analyze(staff,lab.photoE,false);await clickFace(0,'가상회원라');
+  await reload(3);await visible(owner,'#newMode','신규 회원 1');
+  check(await owner.locator('.reviewCandidate').count()===2);
+  await pick('가상회원나').check();await owner.click('#holdBatch');
+  await visible(owner,'#inboxMessage','1건 보류 완료');
+  await visible(owner,'#proposals','미인식 · 보류');
+  await owner.check('#chooseValid');await visible(owner,'#pickedCount','1건 선택');
+  check(lab.stats().writes===initialWrites);completed();
+
+  step='승인 전 사진 D 비교, 첫 인물 유지·두 번째 인물 미인식에서 추천으로 변동';
+  await pick('가상회원나').check();await preview(2);
+  await visible(owner,'#reviewNames','가상회원가 · 표본 1건 → 2건');
+  await visible(owner,'#reviewNames','가상회원나 · 표본 0건 → 1건');
+  await owner.setInputFiles('#compareFile',lab.photoD);
+  await visible(owner,'#compareResults','가상회원가 → 가상회원가',90000);
+  await visible(owner,'#compareResults','미인식 → 가상회원나');
+  check(lab.stats().writes===initialWrites&&await owner.locator('#confirmBatch').isDisabled());completed();
+
+  step='두 회원 일괄 승인, 검증된 사전 백업, 모의 Drive 1회 저장 및 승인 이력';
+  const start=Date.now();await approve(2);
+  await visible(owner,'#requestCount','미처리 1건');
+  await visible(owner,'#badge','얼굴 등록 2명 · 회원 3명');
+  check(await owner.locator('#decisions p').filter({hasText:'승인'}).count()===2);
+  check(lab.stats().writes===initialWrites+1);
+  await owner.click('#saveBefore');await visible(owner,'#title','일괄 승인 전 백업');
+  await visible(owner,'#panel','3명');await owner.click('#close');completed();
+
+  step='운영진 자동 반영 뒤 단체사진 D에서 두 명 추천, 신규 회원은 미인식 유지';
+  await state(staff,4,45000);console.log('Approved roster automatic update, ms',Date.now()-start);
+  await group(['가상회원가','가상회원나']);await analyze(staff,lab.photoE,false);completed();
+
+  step='같은 사진을 다시 선택하면 중복 접수 차단';
+  await group(['가상회원가','가상회원나']);
+  await staff.click('#reset');await button(staff,'초기화').click();
+  await staff.setInputFiles('#library',lab.photoC);await visible(staff,'#status','얼굴 1명 · 이름 입력 1명',50000);
+  await staff.locator('#faces .entry').click();await staff.check('#proposalConsent');
+  await visible(staff,'#panel','이미 등록된 표본과 거의 같습니다');
+  await button(staff,'오늘 명단에 반영').click();
+  await visible(staff,'#panel .error','이미 등록된 표본과 거의 같습니다');
+  await staff.click('#close');check(proposals===3);completed();
+
+  step='신규 제안 반려, 회원 추가 없이 해당 사진 폐기';
+  await owner.click('#newMode');await pick('가상회원라').check();
+  owner.once('dialog',async d=>{if(d.type()==='confirm'&&d.message().includes('반려'))await d.accept();else{errors++;await d.dismiss()}});
+  await owner.click('#rejectBatch');await visible(owner,'#inboxMessage','1건 반려 완료');
+  check(await owner.locator('.reviewCandidate img').count()===0&&lab.stats().writes===initialWrites+1);
+  await visible(owner,'#requestCount','미처리 0건');completed();
+
+  step='신규 회원을 다시 제안한 뒤 별도 심사로만 추가';
+  await analyze(staff,lab.photoE,false);await clickFace(0,'가상회원라');
+  await reload(1);await pick('가상회원라').check();await preview(1);
+  await visible(owner,'#confirmText','신규 가입과 실명');await approve(1);
+  await visible(owner,'#badge','얼굴 등록 3명 · 회원 4명');
+  check(lab.stats().writes===initialWrites+2);
+  await staff.click('#refreshTeam');await state(staff,5);
+  await search(staff,['가상회원가','가상회원나','가상회원다','가상회원라']);
+  completed();
+
+  step='대기 중 표본 삭제 시 옛 요청 승인 불가, 삭제한 표본 재등록 방지';
+  await group(['가상회원가','가상회원나']);await clickFace(0,'가상회원가');
+  await reload(1);await owner.click('#memberMode');
+  await pick('가상회원가').check();await preview(1);
+  await owner.click('#manage');await owner.locator('#panel .chips button').filter({hasText:'가상회원가'}).click();
+  await owner.locator('#panel .sampleRow button').last().click();await button(owner,'삭제').click();
+  await visible(owner,'#panel','얼굴 등록 1건');await owner.click('#close');
+  await visible(owner,'#deviceList','사용 중 · 6판');
+  await owner.check('#approvalConfirm');await owner.click('#confirmBatch');
+  await visible(owner,'#inboxMessage','변경');await reload(1);
+  await visible(owner,'#proposals','이전 요청을 반려');
+  await pick('가상회원가').check();check(await owner.locator('#previewBatch').isDisabled());
+  check(lab.stats().writes===initialWrites+3);completed();
+
+  step='대기 중 회원 삭제 후 재접속해도 승인·복원 차단';
+  await owner.click('#manage');await owner.locator('#panel .chips button').filter({hasText:'가상회원가'}).click();
+  await button(owner,'회원 삭제').click();await button(owner,'삭제').click();
+  await visible(owner,'#title','회원 관리');await owner.click('#close');
+  await visible(owner,'#deviceList','사용 중 · 7판');
+  await owner.reload();await visible(owner,'#syncStatus','동기화 완료');
+  await owner.click('#reviewInbox > summary');await visible(owner,'#requestCount','미처리 1건');
+  await visible(owner,'#proposals','이전 요청을 반려');
+  await pick('가상회원가').check();check(await owner.locator('#previewBatch').isDisabled());
+  await staff.reload();await state(staff,7);await group(['가상회원나']);
+  check(lab.stats().writes===initialWrites+4);completed();
+
+  step='권한 회수 시 남은 검토 자료 폐기, 실제 게시 및 외부 요청 없음';
+  await owner.click('#teamAdmin > summary');
+  owner.once('dialog',async d=>{if(d.type()==='confirm'&&d.message().includes('권한을 회수'))await d.accept();else{errors++;await d.dismiss()}});
+  await button(owner,'권한 회수').click();await visible(owner,'#teamMsg','회수 완료');
+  await reload(0);check(await owner.locator('.reviewCandidate img').count()===0);
+  await visible(owner,'#reviewZone','검토할 요청이 없습니다');
+  check((await owner.locator('#decisions').textContent()).includes('권한 회수로 폐기'));
+  console.log('Inbox audit', {proposals,errors,external,posts:lab.stats().posts,writes:lab.stats().writes});
+  check(errors===0&&external===0&&lab.stats().posts===0&&proposals===5&&lab.stats().writes===initialWrites+4);completed();
+}
+
 async function run(){
   check(Number(process.versions.node.split('.')[0])>=24);
   const {startLab}=await import('./lab.mjs');
@@ -227,6 +395,7 @@ async function run(){
   step='다른 인물 사진 C에서 얼굴 검출과 미일치 확인';
   await analyze(staff,lab.photoC,false);completed();
 
+  if(process.argv.includes('--inbox'))return inboxFlow(owner,staff,initialWrites);
   step='표본 삭제 후 30초 주기 자동 확인으로 4판 수신과 이전 후보 제거';
   await staff.bringToFront();
   await analyze(staff,lab.photoB,true);
@@ -298,7 +467,7 @@ try{
   // Only constant status fields on test pages. No request bodies, raw errors or tokens.
   console.error('실패',step,e.name,e.stack?.match(/(?:runner|lab)\.mjs:\d+:\d+/g),{errors,external,guard},lab?.stats());
   for(const context of browser?.contexts()||[])for(const page of context.pages()){
-    const status=await page.locator('#result,#ownerError,#status,#badge,#syncStatus,#teamState,#teamMsg,#title,.error,#toast').allTextContents().catch(()=>[]);
+    const status=await page.locator('#result,#ownerError,#status,#badge,#syncStatus,#teamState,#teamMsg,#title,.error,#toast,#inboxMessage,#requestCount,#reviewTitle,#compareResults,#panel [role=status]').allTextContents().catch(()=>[]);
     console.log('상태',status.map(x=>x.replace(/[^가-힣0-9 ·…]/g,'').replace(/\d{5,}/g,'').slice(0,80)));
   }
   process.exitCode=1;

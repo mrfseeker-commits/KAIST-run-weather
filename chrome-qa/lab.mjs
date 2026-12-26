@@ -65,7 +65,7 @@ export async function startLab(){
     }
     app=createApplication({database,ownerOrigin:origins.owner,staffOrigin:origins.staff,personalDrive});
     return {owner:origins.owner+'/',staff:origins.staff+'/',ownerFile,models:asset('models.bin'),
-      photoA:asset('a.jpg'),photoB:asset('b.jpg'),photoC:asset('c.jpg'),
+      photoA:asset('a.jpg'),photoB:asset('b.jpg'),photoC:asset('c.jpg'),photoD:asset('d.jpg'),photoE:asset('e.png'),
       stats:()=>({reads,writes,posts}),close};
   }catch(e){close();throw e}
 }

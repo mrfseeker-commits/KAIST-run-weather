@@ -31,5 +31,27 @@
     "width": 970,
     "height": 2204,
     "sha256": "3c17508bb91554c637a2eabddfae790e5bb1caba93130814fc2ac50be9760c4c"
+  },
+  {
+    "file": "d.jpg",
+    "path": "examples/two_people.jpg",
+    "url": "https://github.com/ageitgey/face_recognition/blob/4800b6a44bee9f1a189b0912a2384268504ca4a7/examples/two_people.jpg",
+    "raw": "https://raw.githubusercontent.com/ageitgey/face_recognition/4800b6a44bee9f1a189b0912a2384268504ca4a7/examples/two_people.jpg",
+    "blob": "e62376298c040d28aea5befc0ac66b9b6b59b410",
+    "bytes": 487722,
+    "width": 1126,
+    "height": 661,
+    "sha256": "536b29cd513fb618e4d5aa79d51a279948daa804ce359463449cce5f9dc68aa7"
+  },
+  {
+    "file": "e.png",
+    "path": "examples/alex-lacamoire.png",
+    "url": "https://github.com/ageitgey/face_recognition/blob/4800b6a44bee9f1a189b0912a2384268504ca4a7/examples/alex-lacamoire.png",
+    "raw": "https://raw.githubusercontent.com/ageitgey/face_recognition/4800b6a44bee9f1a189b0912a2384268504ca4a7/examples/alex-lacamoire.png",
+    "blob": "57a49de800202b59e4e4a945265e3bfc9e54eea5",
+    "bytes": 182581,
+    "width": 424,
+    "height": 394,
+    "sha256": "affd4bba70510b20286c5b392e6a73ef149f4dff02105a09e19ce80d7d138707"
   }
 ]

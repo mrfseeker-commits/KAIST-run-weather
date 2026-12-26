@@ -6,10 +6,10 @@ import {createService,createHandler,initOwner} from './service.mjs';
 import {createCafe} from './cafe.mjs';
 import {randomHex} from '../yeomyeong/team-codec.mjs';
 import {ownerCredential} from '../yeomyeong/team-client.mjs';
-const common='icon.svg icon192.png icon512.png sunrise.svg app.css team.css team-transport.mjs team-codec.mjs device-store.mjs album.mjs core.mjs models.mjs naver.html naver.mjs ort.wasm.bundle.min.mjs ort-wasm-simd-threaded.mjs';
+const common='inbox-codec.mjs icon.svg icon192.png icon512.png sunrise.svg app.css team.css team-transport.mjs team-codec.mjs device-store.mjs album.mjs core.mjs models.mjs naver.html naver.mjs ort.wasm.bundle.min.mjs ort-wasm-simd-threaded.mjs';
 const files={
-  owner:new Set((common+' team-client.mjs owner.html owner-app.mjs owner-ui.mjs owner-cafe.mjs drive.mjs merge.mjs pack.mjs recovery.mjs sync.mjs vault.mjs preview.mjs gate.mjs').split(' ')),
-  staff:new Set((common+' staff.html staff.mjs staff-session.mjs cafe-auth.mjs').split(' '))
+  owner:new Set((common+' inbox-owner.mjs inbox-plan.mjs team-client.mjs owner.html owner-app.mjs owner-ui.mjs owner-cafe.mjs drive.mjs merge.mjs pack.mjs recovery.mjs sync.mjs vault.mjs preview.mjs gate.mjs').split(' ')),
+  staff:new Set((common+' inbox-staff.mjs staff.html staff.mjs staff-session.mjs cafe-auth.mjs').split(' '))
 };
 const types={'.mjs':'text/javascript; charset=utf-8','.html':'text/html; charset=utf-8','.css':'text/css; charset=utf-8','.svg':'image/svg+xml','.png':'image/png'};
 export async function provision(database,output){
@@ -62,8 +62,8 @@ export function createApplication({database,ownerOrigin,staffOrigin,relay,person
     };
   }
   return {
-    owner:create('owner',ownerOrigin,new Set(['list','invite','publish','revoke'])),
-    staff:create('staff',staffOrigin,new Set(['redeem','read'])),
+    owner:create('owner',ownerOrigin,new Set(['list','invite','publish','revoke','inbox','review','finish'])),
+    staff:create('staff',staffOrigin,new Set(['redeem','read','propose'])),
     close:()=>service.close()
   };
 }

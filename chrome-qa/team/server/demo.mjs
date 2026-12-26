@@ -11,10 +11,10 @@ import {createCafe} from './cafe.mjs';
 import {randomHex} from '../yeomyeong/team-codec.mjs';
 import {ownerCredential} from '../yeomyeong/team-client.mjs';
 const publicDir=fileURLToPath(new URL('../yeomyeong/',import.meta.url));
-const common='app.css team.css icon.svg icon192.png icon512.png sunrise.svg album.mjs core.mjs models.mjs team-transport.mjs team-codec.mjs device-store.mjs';
+const common='inbox-codec.mjs app.css team.css icon.svg icon192.png icon512.png sunrise.svg album.mjs core.mjs models.mjs team-transport.mjs team-codec.mjs device-store.mjs';
 const allowed={
-  owner:new Set((common+' team-client.mjs demo-owner.mjs demo-owner.html owner-ui.mjs sync.mjs vault.mjs drive.mjs recovery.mjs merge.mjs preview.mjs pack.mjs gate.mjs cafe-auth.mjs').split(' ')),
-  staff:new Set((common+' demo-staff.mjs demo-staff.html staff-session.mjs cafe-demo.mjs').split(' '))
+  owner:new Set((common+' inbox-owner.mjs inbox-plan.mjs team-client.mjs demo-owner.mjs demo-owner.html owner-ui.mjs sync.mjs vault.mjs drive.mjs recovery.mjs merge.mjs preview.mjs pack.mjs gate.mjs cafe-auth.mjs').split(' ')),
+  staff:new Set((common+' inbox-staff.mjs demo-staff.mjs demo-staff.html staff-session.mjs cafe-demo.mjs').split(' '))
 };
 const mimes={'.html':'text/html; charset=utf-8','.css':'text/css; charset=utf-8','.mjs':'text/javascript; charset=utf-8','.svg':'image/svg+xml','.png':'image/png'};
 async function data(req){
@@ -83,7 +83,7 @@ export async function startDemo(){
     const server=createServer((req,res)=>route(req,res).catch(()=>{if(!res.headersSent)local(res,{},400);else res.end()}));
     server.listen(0,'127.0.0.1');servers.push(server);await once(server,'listening');
     origin='http://127.0.0.1:'+server.address().port;
-    const ops=role==='owner'?['list','invite','publish','revoke']:['read','redeem'];
+    const ops=role==='owner'?['list','invite','publish','revoke','inbox','review','finish']:['read','redeem','propose'];
     team=createHandler({dispatch:q=>ops.includes(q?.op)?service.dispatch(q):{ok:false,code:'denied'}},{origins:[origin]});cafe=createCafe(service,{origin,relay});
     return origin+'/';
   }

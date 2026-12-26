@@ -57,12 +57,13 @@ function canonical(input){
   check(shape(input,'model','rows')&&input.model===MODEL&&Array.isArray(input.rows)&&input.rows.length<=MAX_ROWS);
   const used=new Set(),rows=[];
   for(const item of input.rows){
-    check(shape(item,'name','refs')&&Array.isArray(item.refs)&&item.refs.length<=3);
+    const bound=object(item)&&Object.hasOwn(item,'binding');
+    check((bound?Object.keys(item).length===3&&Object.hasOwn(item,'name')&&Object.hasOwn(item,'refs')&&validHex(item.binding,64):shape(item,'name','refs'))&&Array.isArray(item.refs)&&item.refs.length<=3);
     const name=nameOf(item.name),key=name.replace(/\s/gu,'').toLowerCase();
     check(!used.has(key));used.add(key);
     const refs=[];
     for(const v of item.refs)refs.push(vector(v));
-    rows.push({name,refs});
+    rows.push(bound?{name,refs,binding:item.binding}:{name,refs});
   }
   // Code-unit order, independent of the locale/ICU version on each device.
   rows.sort((a,b)=>a.name<b.name?-1:a.name>b.name?1:0);
@@ -78,15 +79,16 @@ export function project(g){
   return canonical({model:MODEL,rows});
 }
 export function asGallery(input){
-  const choices=[],references=Object.create(null),samples=Object.create(null);
-  for(const {name,refs} of canonical(input).rows){
+  const choices=[],bindings=Object.create(null),references=Object.create(null),samples=Object.create(null);
+  for(const {name,refs,binding} of canonical(input).rows){
+    if(binding)bindings[name]=binding;
     choices.push(name);
     if(refs.length){
       references[name]=Object.freeze(refs.map(v=>Object.freeze(v)));
       samples[name]=refs.length; // Count references only. No original sample counts.
     }
   }
-  return Object.freeze({choices:Object.freeze(choices),references:Object.freeze(references),
+  return Object.freeze({bindings:Object.freeze(bindings),choices:Object.freeze(choices),references:Object.freeze(references),
     threshold:0.45,margin:0.07,samples:Object.freeze(samples),dates:Object.freeze([])});
 }
 function payload(projection){
