@@ -1,4 +1,4 @@
-name: Yeomyeong isolated Chrome QA
+name: Yeomyeong deployed Chrome verification
 on:
   push:
     branches: ['qa/yeomyeong-chrome-20261226']
@@ -6,11 +6,11 @@ permissions:
   contents: read
 concurrency:
   group: yeomyeong-chrome-qa
-  cancel-in-progress: true
+  cancel-in-progress: false
 jobs:
-  offline-test:
+  field-test:
     runs-on: ubuntu-24.04
-    timeout-minutes: 12
+    timeout-minutes: 18
     steps:
       - uses: actions/checkout@v4
         with:
@@ -18,10 +18,19 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 24
-      - name: Confirm Google Chrome and tooling
-        run: |
-          google-chrome --version
-          node --version
-      - name: Verify staff sessions and recognition in isolated Chrome
-        if: hashFiles('chrome-qa/ci.sh') != ''
-        run: bash chrome-qa/ci.sh
+      - name: Generate disposable synthetic identity
+        id: identity
+        run: node chrome-qa/field-key.mjs
+      - uses: actions/upload-artifact@v4
+        with:
+          name: field-verifier-${{ steps.identity.outputs.ref }}
+          path: ${{ runner.temp }}/field-checksum.txt
+          retention-days: 1
+          if-no-files-found: error
+      - name: Verify public model and photo fixtures
+        run: bash chrome-qa/field-assets.sh
+      - name: Exercise deployed pages in a fresh Chrome with isolated team storage
+        run: node chrome-qa/field-check.mjs
+      - name: Remove only the synthetic fixture
+        if: always()
+        run: rm -f "$RUNNER_TEMP/field-fixture.json" "$RUNNER_TEMP/field-checksum.txt"
