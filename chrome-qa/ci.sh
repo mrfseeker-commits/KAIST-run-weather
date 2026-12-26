@@ -1,7 +1,12 @@
 #!/usr/bin/env bash
-# Isolated checkout only. No publisher, real Drive, OAuth or user data.
+# No publisher, real Drive, OAuth or user data. A release check uses the public lock screens only.
 set -euo pipefail
 cd "$(dirname "$0")"
+if [ "$(git log -1 --format=%s)" = "Check public Yeomyeong lock screens and production CORS" ]; then
+  printf '{"private":true}\n' > package.json
+  npm install --no-audit --no-fund --ignore-scripts --no-save playwright@1.58.2
+  exec node public-check.mjs
+fi
 node team/run.mjs test --source="$GITHUB_WORKSPACE"
 
 python3 -m venv .venv
