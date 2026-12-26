@@ -31,6 +31,28 @@ try{
  assert.deepEqual(info,[50128795,'870e74e9fb4ee52f9ee2d5998b0c70438127f044576f22f6d2efe91b7627ba58']);
  console.log('PASS real model download, per-file verification, IndexedDB reload, full SHA-256',info[0]);
  if(process.argv.includes('--owner')){
+  await page.goto(base+'staff-naver-bridge.html');
+  // Only seed an explicitly empty, disposable Playwright context. Never read any real record.
+  const markers=async seed=>page.evaluate(async seed=>{
+    const names=[['ym-attendance-local-v1','members','current'],['ym-drive-link-v1','links','owner']];
+    if(seed){
+      if((await indexedDB.databases()).length)throw Error('not empty');
+      const old=await caches.open('yeomyeong-training-ui-v2.1.0');await old.put('./',new Response('mock'));
+    }
+    for(const [name,table,key] of names)await new Promise((resolve,reject)=>{
+      const open=indexedDB.open(name,1);
+      open.onupgradeneeded=()=>{if(!seed)throw Error('missing');open.result.createObjectStore(table)};
+      open.onerror=()=>reject(Error('open'));
+      open.onsuccess=()=>{
+        const db=open.result,tx=db.transaction(table,seed?'readwrite':'readonly'),store=tx.objectStore(table);
+        const q=seed?store.add('test-only-'+name,key):store.get(key);
+        tx.oncomplete=()=>{db.close();if(!seed&&q.result!=='test-only-'+name)reject(Error('changed'));else resolve()};
+        tx.onabort=()=>reject(Error('abort'));
+      };
+    });
+    if(!seed&&await caches.has('yeomyeong-training-ui-v2.1.0'))throw Error('old cache');
+  },seed);
+  await markers(true);
   await page.goto(base);
   await page.waitForURL(base+'owner.html');
   await page.locator('#ownerGate').waitFor();
@@ -43,6 +65,8 @@ try{
   console.log(result.state,result.title);assert.equal(result.state,'pass');
   await page.goto(base+'index.html?v=ym14');await page.waitForURL(base+'owner.html');
   assert(await page.evaluate(async()=>await (await import('./gate.mjs?v=ym15')).checkRelease()));
+  await markers(false);
+  console.log('PASS synthetic vault and Drive markers preserved after cache replacement');
   console.log('PASS old bookmark, service worker ownership and release verification');
  }
  assert.equal(failed,0);
