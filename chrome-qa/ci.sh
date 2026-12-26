@@ -38,6 +38,8 @@ for item in json.loads((folder / 'photos.json').read_text()):
     print('Public fixture verified', item['file'], len(data))
 PY
 node edge/prepare.mjs
+node one/build.mjs
+node one/check.mjs
 # Each process provisions its own ephemeral DB, ports and Chrome contexts.
 out=$(mktemp)
 trap 'rm -f "$out"' EXIT
