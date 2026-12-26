@@ -30,7 +30,9 @@ try{
   });
   const p=await ctx.newPage();
   p.setDefaultTimeout(20000);
-  p.on('pageerror',()=>errors++);
+  p.on('pageerror',e=>{errors++;console.log('Page error',e.name,e.message.slice(0,120))});
+  p.on('console',m=>{if(m.type()==='error')console.log('Page console',m.text().slice(0,180))});
+  p.on('response',r=>{if(r.status()>=400||r.url().endsWith('.mjs')||r.url().includes('.mjs?'))console.log('Asset',new URL(r.url()).pathname.split('/').pop(),r.status(),r.headers()['content-type'])});
   p.on('requestfailed',r=>console.log('Request failed',r.method(),new URL(r.url()).pathname.split('/').pop(),r.failure()?.errorText?.slice(0,40)));
   step='staff';
   const top=await p.goto(staff+'/');assert.equal(top.status(),200);
@@ -47,6 +49,9 @@ try{
   await p.locator('#ownerGate').waitFor();assert(await p.locator('#ownerArea').isHidden());
   console.log('PASS Owner gate closed on arrival');
   step='CORS';
+  await p.locator('#ownerIn').click();
+  await p.locator('#ownerError').filter({hasText:'최고관리자 파일'}).waitFor({timeout:6000});
+  console.log('PASS Admin script ready');
   const reply=p.waitForResponse(r=>r.url()===api&&r.request().method()==='POST');
   await p.setInputFiles('#ownerFile',{name:'unregistered-test.json',mimeType:'application/json',
     buffer:Buffer.from(JSON.stringify({type:'ym-owner-v1',secret:randomBytes(32).toString('hex')}))});
