@@ -6,7 +6,7 @@ import {stat} from 'node:fs/promises';
 
 // Keep Playwright's verbose request and protocol logs out of CI, even on failure.
 for(const key of ['DEBUG','PWDEBUG','PLAYWRIGHT_DEBUG_LOG'])delete process.env[key];
-let proposals=0,inboxGuard=false;
+let proposals=0,inboxGuard=false,dropFirst=false,retryId='',retried=false;
 let lab,browser,step='연습 서버 준비',passed=0,external=0,errors=0,guard=false;
 const check=condition=>{if(!condition)throw Error('검증 실패')};
 const completed=()=>console.log('통과',++passed,step);
@@ -40,6 +40,15 @@ async function visit(role){
     if(staff&&req.method()==='POST'&&u.pathname==='/api/team'){
       const b=req.postDataJSON();
       if(b.op==='propose'){
+        if(dropFirst){
+          dropFirst=false;retryId=b.rid;
+          const stored=await route.fetch({maxRedirects:0,timeout:6000});
+          try{
+            if((await stored.json()).ok!==true)errors++;
+          }finally{await stored.dispose()}
+          return route.fulfill({status:200,contentType:'application/json',body:''});
+        }
+        if(retryId){retried=retryId===b.rid;retryId=''}
         proposals++;
         if(Object.keys(b).sort().join()!=='box,id,op,rid,seq,token'||!/^[A-Za-z0-9+/=]{40,100000}$/.test(b.box)){
           errors++;return route.abort();
@@ -212,8 +221,11 @@ async function inboxFlow(owner,staff,initialWrites){
 
   step='별도 단체사진 D에서 등록된 첫 번째 인물만 추천';
   await group(['가상회원가']);completed();
-  step='표본 B와 미인식 C 접수, 원본 변화 및 평문 노출 없음';
+  step='접수 응답 유실 시 같은 요청 번호로 한 번만 재시도';
+  dropFirst=true;
   await analyze(staff,lab.photoB,true);await clickFace(0,'가상회원가');
+  check(retried&&proposals===1);await reload(1);completed();
+  step='표본 B와 미인식 C 접수, 원본 변화 및 평문 노출 없음';
   await analyze(staff,lab.photoC,false);await clickFace(0,'가상회원나');
   check(proposals===2&&errors===0&&lab.stats().writes===initialWrites);
   await reload(2);await visible(owner,'#proposals','다른 모습');await visible(owner,'#proposals','미인식');
@@ -241,11 +253,14 @@ async function inboxFlow(owner,staff,initialWrites){
   check(lab.stats().writes===initialWrites&&await owner.locator('#confirmBatch').isDisabled());completed();
 
   step='두 회원 일괄 승인, 검증된 사전 백업, 모의 Drive 1회 저장 및 승인 이력';
+  lab.loseNextWriteReply();
   const start=Date.now();await approve(2);
   await visible(owner,'#requestCount','미처리 1건');
   await visible(owner,'#badge','얼굴 등록 2명 · 회원 3명');
   check(await owner.locator('#decisions p').filter({hasText:'승인'}).count()===2);
-  check(lab.stats().writes===initialWrites+1);
+  check(lab.stats().writes===initialWrites+1);completed();
+  step='저장 응답이 사라져도 다시 읽어 반영 확인, 중복 쓰기 없음';
+  check(lab.stats().drops===1);
   await owner.click('#saveBefore');await visible(owner,'#title','일괄 승인 전 백업');
   await visible(owner,'#panel','3명');await owner.click('#close');completed();
 
@@ -315,6 +330,15 @@ async function inboxFlow(owner,staff,initialWrites){
   check((await owner.locator('#decisions').textContent()).includes('권한 회수로 폐기'));
   console.log('Inbox audit', {proposals,errors,external,posts:lab.stats().posts,writes:lab.stats().writes});
   check(errors===0&&external===0&&lab.stats().posts===0&&proposals===5&&lab.stats().writes===initialWrites+4);completed();
+  step='시험용 관리자 기기 초기화 후 관리자 자동 재접속 차단';
+  check(new URL(owner.url()).hostname==='127.0.0.1');
+  await owner.click('#manage');await button(owner,'이 기기의 자료 삭제').click();
+  await visible(owner,'#title','기기 자료 삭제');
+  await Promise.all([owner.waitForEvent('domcontentloaded'),button(owner,'삭제').click()]);
+  await owner.locator('#ownerGate').waitFor({state:'visible'});
+  await owner.locator('#ownerIn:enabled').waitFor({state:'visible'});
+  check(await owner.locator('#ownerArea').isHidden()&&lab.stats().writes===initialWrites+4);
+  check(!external&&!errors&&!lab.stats().posts);completed();
 }
 
 async function run(){

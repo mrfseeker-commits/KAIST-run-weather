@@ -74,7 +74,7 @@ export function controller(credential,send=request){
     }
     return {items,history:result.history};
   }
-  const review=(action,rids)=>admin('review',{action,rids});
+  const review=(action,rids,states)=>admin('review',{action,rids,...(states?{states}:{})});
   const finish=(action,batch)=>admin('finish',{action,batch});
   const binding=member=>memberBinding(secret,member);
   return {list,publish,invite,revoke,inbox,review,finish,binding};

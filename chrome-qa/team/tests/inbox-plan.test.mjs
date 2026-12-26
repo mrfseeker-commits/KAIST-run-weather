@@ -197,3 +197,17 @@ test('저장 후 승인 응답 유실은 예약을 되돌리거나 자동으로 
   await assert.rejects(approveBatch({admin,items:[a],readVerified,commit,expected:g}),/저장/);
   assert.deepEqual(calls,['check','write','approve']);
 });
+
+test('저장 여부가 불확실할 때 예약을 즉시 풀지 않는다',async()=>{
+  const g=roster(),a=await item(g,'TESTA',1),calls=[];
+  const admin={binding,review:async()=>({batch:id()}),async finish(action){calls.push(action)}};
+  const readVerified=async()=>({gallery:g,validate:async()=>true});
+  const commit=async(original,next,check)=>{await check();throw Object.assign(Error('unknown'),{uncertain:true})};
+  await assert.rejects(approveBatch({admin,items:[a],readVerified,commit,expected:g}),{uncertain:true});
+  assert.deepEqual(calls,['check']);
+});
+
+test('서로 다른 신규 후보가 이름만 같으면 자동으로 같은 회원으로 합치지 않는다',async()=>{
+  const g=roster();
+  await rejectPlan(g,[await item(g,'TESTC',1),await item(g,'TESTC',2)]);
+});

@@ -99,7 +99,14 @@ export function openStaff({onRoster,onLock,onStatus,send=request,store=deviceSto
     const valid=()=>isActive()&&credential===current&&ticket===epoch&&seq===current.seq&&!stopped;
     const box=await sealProposal(current.key,{id,seq,rid},payload);
     ensure(valid(),'changed');
-    await send({op:'propose',id,token,seq,rid,box});
+    const body={op:'propose',id,token,seq,rid,box};
+    try{await send(body)}
+    catch(e){
+      if(e.code!=='offline'||!valid())throw e;
+      // One retry with the identical encrypted envelope and receipt ID.
+      try{await send(body)}
+      catch{throw Error('접수 여부를 확인하지 못했습니다. 다시 보내기 전 최고관리자에게 확인해 주세요.')}
+    }
     ensure(valid(),'changed');
     return true;
   }

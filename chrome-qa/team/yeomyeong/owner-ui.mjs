@@ -98,6 +98,7 @@ export function ownerUI({readVerified,boot,sync,commit,backup,comparePhoto}){
     download(await modelFile(),'Yeomyeong_Models.bin');
     status('인식 모델만 내보냈습니다. 회원 자료와 연결 정보는 들어 있지 않습니다.');
   });
-  $('signOutOwner').onclick=()=>task(async()=>{await storage.clear();inbox.reset();admin=null;location.reload()});
-  return {afterSync,start};
+  async function clearSession(){await storage.clear();inbox.reset();admin=null}
+  $('signOutOwner').onclick=()=>task(async()=>{await clearSession();location.reload()});
+  return {afterSync,start,clearSession};
 }

@@ -74,7 +74,7 @@ export async function planBatch(gallery,items,binding){
 // A short, server-side reservation serializes competing administrators. The
 // verified source is fetched again after the human review, never reused blindly.
 export async function approveBatch({admin,items,readVerified,commit,expected}){
-  const {batch}=await admin.review('reserve',items.map(x=>x.rid));
+  const {batch}=await admin.review('reserve',items.map(x=>x.rid),items.map(x=>x.status));
   let written=false;
   try{
     const source=await readVerified();
@@ -88,7 +88,7 @@ export async function approveBatch({admin,items,readVerified,commit,expected}){
     await admin.finish('approve',batch);
     return plan;
   }catch(e){
-    if(!written)await admin.finish('release',batch).catch(()=>{});
+    if(!written&&!e.uncertain)await admin.finish('release',batch).catch(()=>{});
     if(written)throw Error('저장은 완료됐지만 처리 기록을 확인하지 못했습니다. 2분 후 다시 열어 승인 기록을 정리하세요.');
     throw e;
   }

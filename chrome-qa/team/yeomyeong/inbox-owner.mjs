@@ -32,8 +32,8 @@ export function mountInbox({getAdmin,readVerified,commit,backup,comparePhoto,pub
     $('chooseValid').disabled=working||!selectable.length;
     $('pickedCount').textContent=picked.length+'건 선택';
     $('previewBatch').disabled=working||!picked.length||selection.some(x=>x.checkbox.checked&&!x.valid);
-    $('holdBatch').disabled=working||!picked.length||picked.some(x=>x.status!=='pending');
-    $('rejectBatch').disabled=working||!picked.length;
+    $('holdBatch').disabled=working||!picked.length||picked.some(x=>x.status!=='pending'||x.recovered);
+    $('rejectBatch').disabled=working||!picked.length||picked.some(x=>x.recovered);
     $('confirmBatch').disabled=working||!preview||!$('approvalConfirm').checked;
     for(const x of selection)x.checkbox.disabled=working||x.item.status==='reserved';
     for(const id of ['loadInbox','memberMode','newMode','saveBefore','approvalConfirm','compareFile'])$(id).disabled=working;
@@ -125,6 +125,7 @@ export function mountInbox({getAdmin,readVerified,commit,backup,comparePhoto,pub
       if(item.status==='reserved')continue;
       try{
         const p=await planBatch(source.gallery,[item],admin.binding);
+        item.recovered=!!p.already;
         if(p.already)item.warning='이미 저장돼 있습니다. 재승인하면 처리 기록만 정리합니다.';
       }catch(e){item.issue=e.message;continue}
       if(seen.some(x=>similarity(x.vec,d.vec)>=.98))item.issue='대기 중인 다른 요청과 중복됩니다. 한 건만 승인하세요.';
@@ -145,7 +146,11 @@ export function mountInbox({getAdmin,readVerified,commit,backup,comparePhoto,pub
       const picked=selected();
       check(picked.length,'먼저 요청을 선택하세요.');
       if(actionName==='reject'&&!confirm('선택한 요청 '+picked.length+'건을 반려하고 검토용 사진과 특징값을 지울까요?'))return;
-      await getAdmin().review(actionName,picked.map(x=>x.rid));
+      const {gallery}=await readVerified();
+      const ids=new Set(picked.map(x=>x.rid));
+      check(!gallery.members.some(p=>p.added.some(s=>ids.has(s.id)))&&!gallery.history.samples.some(x=>ids.has(x)),
+        '이미 원본에 반영된 요청입니다. 반려하지 말고 승인 기록을 확인하세요.');
+      await getAdmin().review(actionName,picked.map(x=>x.rid),picked.map(x=>x.status));
       await reload(picked.length+'건 '+(actionName==='hold'?'보류':'반려')+' 완료');
     });
   }

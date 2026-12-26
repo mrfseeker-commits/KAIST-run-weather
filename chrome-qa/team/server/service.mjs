@@ -198,13 +198,15 @@ function createInbox(db){
       .run(rid,id,seq,box,time,time+INBOX_TTL));
     return {ok:true};
   }
-  function review({action,rids},time){
+  function review({action,rids,states},time){
     if(!['hold','reject','reserve'].includes(action)||!Array.isArray(rids)||rids.length===0)
       return error('invalid');
     if(rids.length>INBOX_MAX)return error('limit');
     if(!rids.every(validId)||new Set(rids).size!==rids.length)return error('invalid');
-    for(const rid of rids){
+    if(states!==undefined&&(!Array.isArray(states)||states.length!==rids.length))return error('invalid');
+    for(const [i,rid] of rids.entries()){
       const row=find.get(rid);
+      if(states&&row&&states[i]!== (row.held?'held':'pending'))return error('conflict');
       if(!row||row.batch||!current.get(row.device)||(action==='hold'&&row.held))return error('conflict');
     }
     if(action==='reserve'){
@@ -272,7 +274,7 @@ export function createService({database,now=Date.now}){
     const who=validateRole(b.token,role);
     if(!who)return error('denied');
     inbox.prune(time);
-    if(!exact(b,['op','token',...keys]))return error('invalid');
+    if(!exact(b,['op','token',...keys,...(b.op==='review'&&Object.hasOwn(b,'states')?['states']:[])]))return error('invalid');
     if(keys.includes('id')&&!validId(b.id))return error('invalid');
     if(role!=='owner' && who.device!==b.id)return error('denied');
     const {version,tag}=state.get();

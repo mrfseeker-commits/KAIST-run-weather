@@ -210,3 +210,12 @@ test('기기별 25건, 전체 200건, 완료 이력 최신 100건',t=>{
   assert.equal(a.inbox().history.length,100);
   assert.deepEqual(a.request(a.proposal(a.devices[8])),ok);
 });
+
+test('다른 PC에서 보류로 바뀐 요청은 이전 대기 화면에서 일괄 승인하거나 반려할 수 없다',t=>{
+  const f=fixture(t),rid=f.submit();
+  assert.deepEqual(f.review('hold',rid),ok);
+  for(const action of ['reserve','reject']){
+    assert.deepEqual(f.admin('review',{rids:[rid],states:['pending'],action}),conflict);
+  }
+  assert.equal(f.admin('review',{rids:[rid],states:['held'],action:'reserve'}).ok,true);
+});

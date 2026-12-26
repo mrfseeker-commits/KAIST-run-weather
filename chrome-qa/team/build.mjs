@@ -89,7 +89,8 @@ owner=owner.replace("}).finally(()=>{syncJob=null;applying=false});",
 owner=splice(owner,"  if('serviceWorker' in navigator){","// All sign-in","  $('offline').textContent='최고관리자 전용 · 개인 동기화 후 운영진 명단 갱신';\n}\n");
 owner=owner.replace("다른 날 밝게", "공유 기기가 있으면 운영진에게 인식용 특징값도 전달됩니다. 다른 날 밝게")
 .replace("개인 연결 파일을 전달하지 마세요. 암호화 백업은 연결 정보가 없는 별도 사본입니다. 이후 변경이나 삭제는 자동 반영되지 않습니다.","개인 연결 파일이나 회원 백업을 전달하지 마세요. 운영진 관리에서 일회용 초대를 발급하세요.");
-owner=owner.replace("  if(!record)throw Error(slot===","  if(!record&&slot==='approval')throw Error('이 기기에 승인 전 백업이 없습니다.');\n  if(!record)throw Error(slot===")
+owner=owner.replace('await P.eraseAssets();sheet.close();location.reload();','await P.eraseAssets();await office.clearSession();sheet.close();location.reload();')
+ .replace("  if(!record)throw Error(slot===","  if(!record&&slot==='approval')throw Error('이 기기에 승인 전 백업이 없습니다.');\n  if(!record)throw Error(slot===")
  .replace("view(slot==='migration'?", "view(slot==='approval'?'일괄 승인 전 백업 내보내기':slot==='migration'?")
  .replace("a.download=(slot==='migration'?", "a.download=(slot==='approval'?'Yeomyeong_PreApproval_':slot==='migration'?");
 put('owner-app.mjs',owner);

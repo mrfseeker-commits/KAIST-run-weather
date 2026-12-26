@@ -32,7 +32,15 @@ for item in json.loads((folder / 'photos.json').read_text()):
     (folder / item['file']).write_bytes(data)
     print('Public fixture verified', item['file'], len(data))
 PY
+# Each process provisions its own ephemeral DB, ports and Chrome contexts.
+out=$(mktemp)
+trap 'rm -f "$out"' EXIT
+node runner.mjs >"$out" 2>&1 &
+regression=$!
 echo '== Improvement inbox in Google Chrome =='
-node runner.mjs --inbox
+node runner.mjs --inbox || { kill "$regression" 2>/dev/null || true; exit 1; }
 echo '== Existing Chrome regression suite in a new lab =='
-node runner.mjs
+result=0
+wait "$regression" || result=$?
+cat "$out"
+exit "$result"

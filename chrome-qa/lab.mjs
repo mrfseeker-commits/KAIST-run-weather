@@ -14,6 +14,7 @@ export async function startLab(){
   const folder=mkdtempSync(join(tmpdir(),'yeomyeong-ci-'));
   const ownerFile=join(folder,'Owner.json'),database=join(folder,'team.sqlite');
   const servers=[],origins={};
+  let dropReceipt=false,drops=0;
   let app,rev='',blob='',writes=0,posts=0,reads=0,seed=true;
   const auth=randomHex();
   const close=()=>{
@@ -34,6 +35,8 @@ export async function startLab(){
     if(b.action==='write'&&typeof b.data==='string'&&b.data.startsWith('YMDB1.')){
       if(b.expected!==rev)return reply({ok:false,error:'conflict'});
       blob=b.data;rev='r'+(++writes);
+      // Simulate a commit whose successful response body was lost.
+      if(dropReceipt){dropReceipt=false;drops++;return res.end('')}
       return reply({ok:true,rev});
     }
     return reply({ok:false,error:'data'});
@@ -66,6 +69,6 @@ export async function startLab(){
     app=createApplication({database,ownerOrigin:origins.owner,staffOrigin:origins.staff,personalDrive});
     return {owner:origins.owner+'/',staff:origins.staff+'/',ownerFile,models:asset('models.bin'),
       photoA:asset('a.jpg'),photoB:asset('b.jpg'),photoC:asset('c.jpg'),photoD:asset('d.jpg'),photoE:asset('e.png'),
-      stats:()=>({reads,writes,posts}),close};
+      loseNextWriteReply(){dropReceipt=true},stats:()=>({reads,writes,posts,drops}),close};
   }catch(e){close();throw e}
 }
