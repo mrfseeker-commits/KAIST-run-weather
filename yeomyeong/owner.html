@@ -8,6 +8,7 @@
 <meta name="robots" content="noindex,nofollow">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' blob: data:; connect-src 'self' https://script.google.com/macros/s/AKfycbxjTvqZcJZa2EdnXAHi4L1ehu8oKwBDt0LlmHIhMjZbmXnsZdkr8iNS4QUOGh0eVpbm/exec https://script.google.com/macros/s/AKfycbye4Jz02SuQeelfKS0Z4MClPVUCghOgt2tqgygUS8ChN3iyhIzBxVTebAYXUo2v1qyJlg/exec https://script.googleusercontent.com https://yeomyeong-team.hulkhogun.chatgpt.site/api/team; worker-src 'self' blob:">
 <title>여명달리기 · 최고관리자</title>
+<link rel="manifest" href="app.webmanifest">
 <link rel="icon" href="icon192.png?v=ym3" type="image/png" sizes="192x192">
 <link rel="apple-touch-icon" href="icon192.png?v=ym3" sizes="192x192">
 <link rel="stylesheet" href="app.css?v=ym10">
@@ -35,12 +36,16 @@
 <summary class="team-bar"><strong>최고관리자 · 운영진 관리</strong><span id="deviceCount">기기 확인</span></summary>
 <div class="team-body">
   <p class="fine">이 화면에서 개인 Drive 동기화가 끝나면 이름과 얼굴 인식용 특징값을 암호화해 운영진 기기에 공유합니다. 회원 자료 수정과 개선 요청 승인은 최고관리자만 할 수 있습니다.</p>
-  <div class="pair"><button id="pushTeam">지금 갱신</button><button id="modelsOnly" class="light">인식 전용 파일</button></div>
-  <p class="fine"><a class="boardLink" href="https://yeomyeong-team.hulkhogun.chatgpt.site/" target="_blank" rel="noopener noreferrer">운영진 출석 앱 ↗</a> · 운영진에게 이 링크와 개별 초대 파일, 인식 전용 파일만 전달하세요.</p>
+  <div class="pair"><button id="pushTeam">지금 갱신</button></div>
+  <p class="fine"><a class="boardLink" href="https://yeomyeong-team.hulkhogun.chatgpt.site/" target="_blank" rel="noopener noreferrer">운영진 출석 앱 ↗</a> · 등록한 운영진은 이 주소로 다시 접속할 수 있습니다.</p>
   <label for="alias">초대할 기기 별칭</label>
   <input id="alias" maxlength="48" placeholder="예) 훈련 담당 휴대폰" autocomplete="off">
-  <button id="issue" class="primary">일회용 초대 파일 발급</button>
-  <p class="fine">기기마다 한 장씩 발급하세요. 대기 중인 초대까지 최대 20대이며 명단 크기에 따라 달라집니다. 초대 파일은 15분 이내에 한 번만 등록할 수 있습니다. 다른 사람이 먼저 열면 기기 권한을 회수하고 다시 발급하세요.</p>
+  <button id="issue" class="primary">일회용 초대 링크 만들기</button>
+  <div id="sharePanel" hidden>
+    <input id="inviteLink" readonly autocomplete="off" aria-label="일회용 초대 링크">
+    <div class="pair"><button id="copyLink">링크 복사</button><button id="shareLink">카톡 등으로 공유</button></div>
+  </div>
+  <p class="fine">한 기기당 링크 하나 · 발급 후 15분 · 대기 포함 최대 20대. 먼저 등록한 사람이 명단을 받습니다. 카톡 1:1로만 보내세요. 링크를 잃어버리면 취소 후 다시 발급하세요.</p>
   <div class="between"><strong>권한이 있는 기기</strong><button id="reloadDevices" class="text small">목록 갱신</button></div>
   <div id="deviceList"></div>
   <button id="signOutOwner" class="light">이 브라우저에서 운영진 관리 로그아웃</button>
@@ -156,12 +161,12 @@
 <p>처음 참여한 분은 명단에 이름만 입력하세요. 다음에도 검색하려면 회원 관리에서 이름을 저장하세요.</p>
 <p>얼굴 인식에 동의한 회원은 사진 속 번호를 누르고 이름을 확인한 뒤 ‘얼굴 등록’을 선택하세요. 다른 날의 선명한 사진을 3~5장 정도 모아 보세요. 한 장씩 확인한 자료만 반영됩니다.</p>
 <p>‘회원 관리 → 내 기기 동기화’에서 개인 PC와 휴대폰을 연결할 수 있습니다. 연결 파일은 본인만 보관하세요. 동기화는 앱이 열려 있을 때 작동합니다.</p>
-<p>운영진에게는 개별 초대와 회원 자료가 없는 인식 전용 파일만 전달하세요.</p>
+<p>운영진에게는 일회용 초대 링크만 전달하세요.</p>
 <p>휴대폰의 일반 브라우저를 이용하세요. 이 최고관리자 페이지를 즐겨찾기에 저장하세요. 브라우저의 사이트 데이터를 삭제하면 등록 정보도 지워집니다.</p></details>
 <p class="foot" id="offline"></p>
 </main>
 <footer><div><div id="total">총 <b>0</b>명</div><button id="copy" class="primary" disabled><svg><use href="#copyIcon"/></svg>후기 전체 복사</button></div></footer></div>
 <dialog id="sheet" aria-labelledby="title"><div class="between"><h2 id="title"></h2><button id="close" aria-label="닫기" class="light small">닫기</button></div><div id="panel"></div></dialog>
 <div id="toast" role="status" hidden></div>
-<script type="module" src="./owner-app.mjs"></script>
+<script type="module" src="./owner-app.mjs?v=ym15"></script>
 </body></html>

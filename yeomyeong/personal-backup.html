@@ -1,0 +1,111 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#f6f7f3">
+<meta name="referrer" content="no-referrer">
+<meta name="robots" content="noindex,nofollow">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' blob: data:; connect-src 'self' https://script.google.com/macros/s/AKfycbxjTvqZcJZa2EdnXAHi4L1ehu8oKwBDt0LlmHIhMjZbmXnsZdkr8iNS4QUOGh0eVpbm/exec https://script.google.com/macros/s/AKfycbye4Jz02SuQeelfKS0Z4MClPVUCghOgt2tqgygUS8ChN3iyhIzBxVTebAYXUo2v1qyJlg/exec https://script.googleusercontent.com; worker-src 'self' blob:">
+<title>여명달리기 · 훈련 출석 등록 도우미</title>
+<link rel="manifest" href="app.webmanifest">
+<link rel="icon" href="icon192.png?v=ym3" type="image/png" sizes="192x192">
+<link rel="apple-touch-icon" href="icon192.png?v=ym3" sizes="192x192">
+<link rel="stylesheet" href="app.css?v=ym10">
+</head>
+<body>
+<svg class="defs" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
+<symbol id="album" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="9" cy="9" r="1.7"/><path d="m3 18 5-5 3 3 5-6 5 6"/></symbol>
+<symbol id="copyIcon" viewBox="0 0 24 24"><rect x="8" y="8" width="13" height="13" rx="2.5"/><path d="M16 5V4q0-1.5-2-1.5H5Q2.5 2.5 2.5 5v9q0 2 2 2H5"/></symbol>
+<symbol id="team" viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.5"/><path d="M2 20v-2c0-5 14-5 14 0v2M16 5a3.5 3.5 0 0 1 0 6.5m2 3Q22 15 22 20"/></symbol>
+<symbol id="lock" viewBox="0 0 24 24"><rect x="5" y="10" width="14" height="11" rx="3"/><path d="M8 10V7a4 4 0 0 1 8 0v3m-4 5v2"/></symbol>
+</svg>
+<header><img class="brand" src="icon.svg?v=ym3" alt="여명달리기" width="120" height="60"><button id="manage" class="light small"><svg><use href="#team"/></svg>회원 관리</button></header>
+<main>
+<section id="hero">
+<div class="day" id="day"></div>
+<h1>훈련 출석 등록 도우미</h1>
+<div id="badge">회원 자료 확인 중</div>
+</section>
+<button id="syncStatus" class="small text" aria-live="polite" hidden></button>
+<section class="block" id="draft" aria-label="훈련 후기 작성">
+<div class="between"><h2><label for="training">훈련 제목</label></h2><button id="copyTitle" class="small" disabled>제목 복사</button></div>
+<textarea id="training" rows="1" maxlength="160" placeholder="훈련 제목을 입력하세요" autocomplete="off"></textarea>
+<div class="weatherLine">
+<select id="sky" aria-label="훈련 날씨">
+<option value="">날씨 생략</option><option>맑음</option><option>구름 조금</option><option>구름 많음</option><option>흐림</option><option>안개</option><option>비</option><option>소나기</option><option>빗방울</option><option>눈</option><option>눈날림</option><option>진눈깨비</option>
+</select>
+<div class="degrees"><input id="temp" type="text" aria-label="기온" inputmode="text" maxlength="9" autocomplete="off" placeholder="기온"><span>℃</span></div>
+<select id="hour" aria-label="날씨 기준 시각"><option value="04:00">04시 예보</option><option value="05:00">05시 예보</option><option value="06:00" selected>06시 예보</option><option value="07:00">07시 예보</option><option value="08:00">08시 예보</option><option value="manual">직접 입력</option></select>
+</div>
+<div class="between dataLine"><a href="../" target="_blank" rel="noopener noreferrer">여명 러닝 ↗</a><button id="refreshDraft" class="small text">다시 불러오기</button></div>
+<p id="feedState" role="status"></p>
+<img id="trainingImage" alt="해당 날짜의 훈련 일정" hidden>
+</section>
+<div id="photo" hidden><canvas id="frame"></canvas><div id="marks"></div></div>
+<button id="pick" class="primary"><svg><use href="#album"/></svg><span id="pickLabel">앨범에서 사진 선택</span></button>
+<input type="file" accept="image/jpeg,image/png,image/webp,image/heic,image/heif,image/avif" id="library" hidden>
+<div id="status" role="status"></div>
+<section class="block" id="supplementary" aria-label="보조 사진" hidden>
+<div class="between">
+<button id="addPhotos" class="small" aria-describedby="extraHelp"><svg aria-hidden="true"><use href="#album"/></svg>보조 사진 추가</button>
+<span id="extraCount">0 / 4장</span>
+</div>
+<input id="extraLibrary" aria-label="보조 사진 선택" type="file" multiple accept="image/jpeg,image/png,image/webp,image/heic,image/heif,image/avif" hidden>
+<p id="extraHelp">첫 사진만 얼굴 인식에 사용해요. 보조 사진은 그 뒤에 첨부됩니다.</p>
+<div id="extraList"></div>
+<p id="extraStatus" role="status"></p>
+<button id="backgroundEdit" class="light small">ChatGPT 배경 편집 준비 <span aria-hidden="true">›</span></button>
+</section>
+<div id="setupBar" hidden><div><strong>얼굴 인식 시작하기</strong><p>처음 한 번만 등록 파일과 코드를 열어 주세요.</p></div><button id="setup" class="small">설정</button></div>
+<div id="board" class="block">
+<div class="between"><h2>참가자 <span id="count">0명</span></h2><button id="reset" class="text small">명단 초기화</button></div>
+<p id="hint">사진에 빠진 촬영자나 신입도 직접 추가할 수 있어요.</p>
+<div id="faces"></div>
+<div class="row"><input type="text" id="manual" autocomplete="off" aria-label="참석자 이름" placeholder="이름 입력 · 여러 명은 띄어쓰기" enterkeyhint="done"><button id="add">추가</button></div>
+<div id="quick" class="chips"></div>
+<div id="extras" class="chips"></div>
+</div>
+<section class="block" id="reviewMemo">
+<div class="between">
+<h2><label for="story">훈련 후기 <small>(선택)</small></label></h2>
+<div class="row"><button id="omitTip" class="small text" aria-label="추천 문구 빼기" hidden>빼기</button><button id="nextTip" class="small">다른 문구</button></div>
+</div>
+<textarea id="story" rows="3" maxlength="4000" autocomplete="off" placeholder="오늘의 느낌을 적거나 러닝 문구를 넣어 보세요."></textarea>
+</section>
+<div class="block" id="preview">
+<div class="between"><h2>후기 미리보기</h2><select id="fmt" aria-label="명단 형식"><option value="five">5명씩 줄바꿈</option><option value="plain">이름만 한 줄</option><option value="comma">쉼표 구분</option><option value="count">인원수 포함</option></select></div>
+<div class="paper">
+<strong id="postHeading"></strong>
+<div id="postWeather"></div>
+<div class="photoSlot"><canvas id="thumb" width="1" height="1" hidden></canvas><span id="photoNote">앨범에서 사진을 고르면 게시할 때 함께 첨부됩니다.</span></div>
+<div id="extraPreview" role="group" aria-label="보조 사진 미리보기"></div>
+<div id="postCount"></div>
+<div id="out"></div>
+<div id="memoOut"></div>
+</div>
+<div class="pair"><button id="copyBody" disabled>본문 복사</button><button id="copyRoster" class="light" disabled>명단만 복사</button></div>
+<p id="warn"></p>
+</div>
+<section class="block" id="cafeBox">
+<div class="between"><h2>여명 카페에 올리기</h2><a class="boardLink" href="https://cafe.naver.com/f-e/cafes/30488045/menus/17?viewType=L" target="_blank" rel="noopener noreferrer">훈련 일지 ↗</a></div>
+<p class="cafeMeta">카페 멤버 공개 · 네이버 검색 비허용</p>
+<div class="between" id="whoBox" hidden><strong id="who"></strong><button id="disconnect" class="small light">로그아웃</button></div>
+<button id="connectCafe" class="loginBtn" aria-label="네이버 로그인">네이버 로그인</button>
+<button id="reviewCafe" class="primary" hidden>게시 전 최종 확인</button>
+<p id="cafeInfo" role="status">본인 계정으로 로그인한 뒤 선택한 사진과 글을 확인하세요. 로그인만으로 게시되지 않습니다.</p>
+</section>
+<div class="privacy"><svg><use href="#lock"/></svg><span>얼굴은 이 기기에서 분석합니다. 개인 동기화를 켜면 회원 이름과 얼굴 특징값을 암호화해 비공개 Drive에 저장합니다. 카페 게시를 확정하면 선택한 사진과 후기를 네이버로 보냅니다. 배경 편집용 사진은 직접 공유할 때만 선택한 앱에 전달됩니다.</span></div>
+<details><summary>신입 등록과 운영진 공유 방법</summary>
+<p>처음 참여한 분은 명단에 이름만 입력하세요. 다음에도 검색하려면 회원 관리에서 이름을 저장하세요.</p>
+<p>얼굴 인식에 동의한 회원은 사진 속 번호를 누르고 이름을 확인한 뒤 ‘얼굴 등록’을 선택하세요. 다른 날의 선명한 사진을 3~5장 정도 모아 보세요. 한 장씩 확인한 자료만 반영됩니다.</p>
+<p>‘회원 관리 → 내 기기 동기화’에서 개인 PC와 휴대폰을 연결할 수 있습니다. 연결 파일은 본인만 보관하세요. 동기화는 앱이 열려 있을 때 작동합니다.</p>
+<p>운영진은 최초 설정 후 최신 암호화 백업을 복원하면 됩니다. 복원은 현재 자료 전체를 교체합니다. 백업과 비밀번호는 따로 전달하세요.</p>
+<p>휴대폰의 일반 브라우저를 이용하세요. 홈 화면에 추가해 두면 다시 열기 편합니다. 브라우저의 사이트 데이터를 삭제하면 등록 정보도 지워집니다.</p></details>
+<p class="foot" id="offline"></p>
+</main>
+<footer><div><div id="total">총 <b>0</b>명</div><button id="copy" class="primary" disabled><svg><use href="#copyIcon"/></svg>후기 전체 복사</button></div></footer>
+<dialog id="sheet" aria-labelledby="title"><div class="between"><h2 id="title"></h2><button id="close" aria-label="닫기" class="light small">닫기</button></div><div id="panel"></div></dialog>
+<div id="toast" role="status" hidden></div>
+<script type="module" src="./app.mjs?v=ym14"></script>
+</body></html>

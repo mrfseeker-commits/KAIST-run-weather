@@ -1,4 +1,4 @@
-import {checkCache} from './cache.mjs?v=ym14';
+import {checkCache} from './cache.mjs?v=ym15';
 const byId=id=>document.getElementById(id);
 const button=byId('start'),copy=byId('copy');
 const labels={wait:'대기',active:'확인 중',pass:'통과',warn:'확인 필요',fail:'실패'};
@@ -24,7 +24,7 @@ button.onclick=async()=>{
       drive=await checkDrive();
     }
     show('drive',drive);
-    summary=['여명 v2.1.0 · '+new Date().toLocaleString('ko-KR',{timeZone:'Asia/Seoul'})+' KST',
+    summary=['여명 v2.2.0 · '+new Date().toLocaleString('ko-KR',{timeZone:'Asia/Seoul'})+' KST',
       '캐시 · '+cache.title,'Drive · '+drive.title,drive.detail,'회원 자료 쓰기 없음'].join('\n');
     byId('report').textContent=summary;byId('out').hidden=false;copy.hidden=false;copy.textContent='결과 복사';
   }catch{
