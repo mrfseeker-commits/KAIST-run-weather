@@ -2,6 +2,12 @@
 # No publisher, real Drive, OAuth or user data. A release check uses the public lock screens only.
 set -euo pipefail
 cd "$(dirname "$0")"
+case "$(git log -1 --format=%s)" in
+  "Check public Yeomyeong model"* )
+    printf '{"private":true}\n' > package.json
+    npm install --no-audit --no-fund --ignore-scripts --no-save playwright@1.58.2
+    exec node live.mjs "$(git log -1 --format=%s | cut -d" " -f5)" ;;
+esac
 if [ "$(git log -1 --format=%s)" = "Check public Yeomyeong lock screens and production CORS" ]; then
   printf '{"private":true}\n' > package.json
   npm install --no-audit --no-fund --ignore-scripts --no-save playwright@1.58.2
